@@ -1,0 +1,101 @@
+import { useMemo } from 'react'
+import * as THREE from 'three'
+import { KEY_AREA, LAYOUT, PLATE_SIZE, STACK, U, keyCenter } from '../dimensions'
+
+const BOARD_COLOR = '#14321f'
+const TRACE_COLOR = '#2c6b44'
+const PAD_COLOR = '#d6b25e'
+
+/** Draws the PCB's top face: traces, switch footprints and diode pads. */
+function drawPcbTexture(): THREE.CanvasTexture {
+  const pxPerMm = 6
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(PLATE_SIZE.width * pxPerMm)
+  canvas.height = Math.round(PLATE_SIZE.depth * pxPerMm)
+  const ctx = canvas.getContext('2d')!
+
+  // Canvas (0,0) is the back-left corner of the board.
+  const toPx = (x: number, z: number): [number, number] => [
+    (x + PLATE_SIZE.width / 2) * pxPerMm,
+    (z + PLATE_SIZE.depth / 2) * pxPerMm,
+  ]
+
+  ctx.fillStyle = BOARD_COLOR
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+  // Row and column traces of the key matrix.
+  ctx.strokeStyle = TRACE_COLOR
+  ctx.lineWidth = 0.5 * pxPerMm
+  ctx.lineCap = 'round'
+  const rows = [...new Set(LAYOUT.map((k) => k.y))]
+  for (const rowY of rows) {
+    const z = (rowY + 0.5) * U - KEY_AREA.depth / 2 + 6
+    const [x0, y0] = toPx(-KEY_AREA.width / 2, z)
+    const [x1] = toPx(KEY_AREA.width / 2, z)
+    ctx.beginPath()
+    ctx.moveTo(x0, y0)
+    ctx.lineTo(x1, y0)
+    ctx.stroke()
+  }
+  for (const key of LAYOUT) {
+    const [x, z] = keyCenter(key)
+    const [px, py] = toPx(x - 3.81, z - 2.54)
+    const [, pyEnd] = toPx(0, z + 6)
+    ctx.beginPath()
+    ctx.moveTo(px, py)
+    ctx.lineTo(px, pyEnd)
+    ctx.stroke()
+  }
+
+  for (const key of LAYOUT) {
+    const [x, z] = keyCenter(key)
+    // Centre post hole.
+    const [cx, cy] = toPx(x, z)
+    ctx.fillStyle = '#05100a'
+    ctx.beginPath()
+    ctx.arc(cx, cy, 2 * pxPerMm, 0, Math.PI * 2)
+    ctx.fill()
+    // Two switch pin pads (Cherry MX footprint).
+    ctx.fillStyle = PAD_COLOR
+    for (const [dx, dz] of [
+      [-3.81, -2.54],
+      [2.54, -5.08],
+    ]) {
+      const [pxx, pyy] = toPx(x + dx, z + dz)
+      ctx.beginPath()
+      ctx.arc(pxx, pyy, 1.25 * pxPerMm, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    // Diode pads.
+    const [dx, dy] = toPx(x + 4, z + 5)
+    ctx.fillRect(dx - 2.5 * pxPerMm, dy - 0.6 * pxPerMm, 1.2 * pxPerMm, 1.2 * pxPerMm)
+    ctx.fillRect(dx + 1.3 * pxPerMm, dy - 0.6 * pxPerMm, 1.2 * pxPerMm, 1.2 * pxPerMm)
+    ctx.fillStyle = '#111'
+    ctx.fillRect(dx - 1 * pxPerMm, dy - 0.5 * pxPerMm, 2 * pxPerMm, 1 * pxPerMm)
+  }
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.anisotropy = 8
+  return texture
+}
+
+/** Printed circuit board: reads which switch is pressed and sends it to the computer. */
+export function Pcb() {
+  const texture = useMemo(drawPcbTexture, [])
+  const { width, depth } = PLATE_SIZE
+  const h = STACK.pcb.h
+
+  return (
+    <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
+      <boxGeometry args={[width, h, depth]} />
+      {/* BoxGeometry face order: +x, -x, +y (top), -y, +z, -z */}
+      <meshStandardMaterial attach="material-0" color={BOARD_COLOR} roughness={0.6} />
+      <meshStandardMaterial attach="material-1" color={BOARD_COLOR} roughness={0.6} />
+      <meshStandardMaterial attach="material-2" map={texture} roughness={0.45} metalness={0.15} />
+      <meshStandardMaterial attach="material-3" color={BOARD_COLOR} roughness={0.6} />
+      <meshStandardMaterial attach="material-4" color={BOARD_COLOR} roughness={0.6} />
+      <meshStandardMaterial attach="material-5" color={BOARD_COLOR} roughness={0.6} />
+    </mesh>
+  )
+}

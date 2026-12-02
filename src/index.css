@@ -1,0 +1,18 @@
+@import 'tailwindcss';
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background: radial-gradient(ellipse at 50% 35%, #fbfaf7 0%, #ece9e2 60%, #dedad1 100%);
+  overscroll-behavior: none;
+}
+
+canvas {
+  touch-action: none;
+}

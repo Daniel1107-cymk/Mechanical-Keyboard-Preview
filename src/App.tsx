@@ -1,0 +1,80 @@
+import { useState } from 'react'
+import { useSoundSync } from './audio/useSoundSync'
+import { isTouchDevice } from './lib/device'
+import { useKeyboardInput } from './input/useKeyboardInput'
+import { KeyboardScene } from './scene/KeyboardScene'
+import { EXPLODED_THRESHOLD, useBuildStore } from './store/useBuildStore'
+import { useUrlSync } from './store/useUrlSync'
+import { AudioUnlockPrompt } from './ui/AudioUnlockPrompt'
+import { ExplodeControls } from './ui/ExplodeControls'
+import { PartInfoCard } from './ui/PartInfoCard'
+import { SwitchCloseUpButton } from './ui/SwitchCloseUpButton'
+import { SwitchCloseUp } from './ui/SwitchCloseUp'
+import { Customizer } from './ui/Customizer'
+import { TypingTestBox } from './ui/TypingTestBox'
+import { WelcomeScreen } from './ui/WelcomeScreen'
+
+export default function App() {
+  useKeyboardInput()
+  useSoundSync()
+  useUrlSync()
+  const apart = useBuildStore((s) => s.explode > EXPLODED_THRESHOLD)
+  const [touch] = useState(isTouchDevice)
+
+  return (
+    <main className="relative h-full w-full overflow-hidden">
+      <KeyboardScene />
+
+      {/* Overlay UI. Panels opt back in to pointer events so the 3D view stays draggable around them. */}
+      {/* z-30 keeps panels above the floating part labels drawn by the 3D scene. */}
+      <div className="pointer-events-none absolute inset-0 z-30 flex flex-col gap-3 p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex flex-col gap-3 sm:w-80">
+            <header className="sm:px-2 sm:pt-2">
+              <h1 className="text-xl font-semibold tracking-tight text-stone-800">Keyboard Preview</h1>
+              <p className="mt-1 hidden text-sm text-stone-500 sm:block">
+                See what's inside a mechanical keyboard, and hear it.
+              </p>
+            </header>
+            {/* On phones these two sit side by side to save height. */}
+            <div className="pointer-events-auto flex flex-col items-start gap-2 max-sm:order-last max-sm:flex-row max-sm:items-stretch">
+              <div className="w-full max-sm:w-auto">
+                <ExplodeControls />
+              </div>
+              <SwitchCloseUpButton />
+            </div>
+            <div className="pointer-events-auto hidden sm:block">
+              <PartInfoCard />
+            </div>
+          </div>
+          <div className="pointer-events-auto">
+            <Customizer />
+          </div>
+        </div>
+
+        <div className="mt-auto flex flex-col items-center gap-3">
+          <div className="pointer-events-auto w-full sm:hidden">
+            <PartInfoCard />
+          </div>
+          <AudioUnlockPrompt />
+          {/* Hidden while apart so it doesn't cover the lower layers; typing still works. */}
+          <div className={`pointer-events-auto ${apart ? 'hidden' : ''}`}>
+            <TypingTestBox />
+          </div>
+          <p className="text-center text-xs text-stone-500">
+            {touch
+              ? apart
+                ? 'Tap a part to learn about it · Drag to rotate'
+                : 'Tap the keys · Drag to rotate · Pinch to zoom'
+              : apart
+                ? 'Click a part to learn about it · Keep typing to watch the switches move · Drag to rotate'
+                : 'Type on your keyboard or click the keys · Drag to rotate · Scroll to zoom'}
+          </p>
+        </div>
+      </div>
+
+      <SwitchCloseUp />
+      <WelcomeScreen />
+    </main>
+  )
+}

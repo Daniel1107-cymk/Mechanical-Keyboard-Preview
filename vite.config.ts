@@ -1,0 +1,23 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  build: {
+    // The library file (React, three.js and its add-ons) is ~1.4 MB, ~390 KB compressed. That's
+    // expected for a 3D site, and it stays cached between deploys, so only warn if it grows past this.
+    chunkSizeWarningLimit: 1500,
+    rolldownOptions: {
+      output: {
+        // Libraries go in their own files, so browsers keep them cached when only the app code changes.
+        codeSplitting: {
+          groups: [
+            { name: 'three', test: /node_modules[\\/](three|three-stdlib|@react-three|camera-controls|troika|maath)/ },
+            { name: 'vendor', test: /node_modules/ },
+          ],
+        },
+      },
+    },
+  },
+})
