@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "brand": { "name": "All layouts" },
+  "products": [
+    { "id": "60", "name": "60% (ANSI)", "layout": "60" },
+    { "id": "65-iso", "name": "65% (ISO Enter)", "layout": "65", "isoEnter": true },
+    { "id": "75", "name": "75% (ANSI)", "layout": "75" },
+    { "id": "tkl-iso", "name": "Tenkeyless (ISO Enter)", "layout": "tkl", "isoEnter": true },
+    { "id": "full", "name": "Full size (ANSI)", "layout": "full" },
+    { "id": "full-iso", "name": "Full size (ISO Enter)", "layout": "full", "isoEnter": true }
+  ]
+}

@@ -1,38 +1,82 @@
 import { soundEngine } from '../audio/SoundEngine'
 import type { SoundGroup } from '../audio/types'
+import type { ResolvedProduct } from '../config/schema'
 import { useBuildStore } from '../store/useBuildStore'
-import { KEY_AREA, LAYOUT, keyCenter } from '../scene/dimensions'
 
 /** How far left/right the outermost keys are panned in stereo. */
 const MAX_PAN = 0.4
 
-const KEY_SOUND = new Map<string, { group: SoundGroup; pan: number }>(
-  LAYOUT.map((k) => [
-    k.code,
-    {
-      group: k.code === 'Space' ? 'space' : k.w >= 2 ? 'stab' : 'normal',
-      pan: (keyCenter(k)[0] / (KEY_AREA.width / 2)) * MAX_PAN,
-    },
-  ]),
-)
+interface KeySound {
+  group: SoundGroup
+  pan: number
+}
 
-export const isLayoutKey = (code: string) => KEY_SOUND.has(code)
+/** Sound group and stereo position of every key, built once per product. */
+const soundMaps = new WeakMap<ResolvedProduct, Map<string, KeySound>>()
+
+function soundMap(product: ResolvedProduct): Map<string, KeySound> {
+  let map = soundMaps.get(product)
+  if (!map) {
+    const { keyArea, keyCenter } = product.dims
+    map = new Map(
+      product.layout.map((k) => [
+        k.code,
+        {
+          // Wide or tall keys sit on stabilizers and sound different from plain keys.
+          group: k.code === 'Space' ? 'space' : k.w >= 2 || k.h >= 2 ? 'stab' : 'normal',
+          pan: (keyCenter(k)[0] / (keyArea.width / 2)) * MAX_PAN,
+        },
+      ]),
+    )
+    soundMaps.set(product, map)
+  }
+  return map
+}
+
+/**
+ * When your own keyboard has a key the 3D one doesn't, press the key in its place. Tried in order.
+ * (Keys that have no stand-in, like F-keys on a 60%, simply do nothing.)
+ */
+const KEY_STAND_INS: Record<string, string[]> = {
+  Backquote: ['Escape'], // 60% and 65% boards have Esc where the ` key is
+  IntlBackslash: ['Backslash'], // the extra key beside left Shift on ISO boards, when the 3D board is ANSI
+  // Boards without a number pad: the pad keys type the same characters as these.
+  Numpad0: ['Digit0'], Numpad1: ['Digit1'], Numpad2: ['Digit2'], Numpad3: ['Digit3'], Numpad4: ['Digit4'],
+  Numpad5: ['Digit5'], Numpad6: ['Digit6'], Numpad7: ['Digit7'], Numpad8: ['Digit8'], Numpad9: ['Digit9'],
+  NumpadEnter: ['Enter'],
+  NumpadDecimal: ['Period'],
+  NumpadDivide: ['Slash'],
+  NumpadSubtract: ['Minus'],
+  NumpadAdd: ['Equal'],
+}
+
+/** The key code on the current 3D keyboard that `code` presses: itself, a stand-in, or null. */
+function resolveCode(code: string): string | null {
+  const map = soundMap(useBuildStore.getState().product)
+  if (map.has(code)) return code
+  return (KEY_STAND_INS[code] ?? []).find((alt) => map.has(alt)) ?? null
+}
+
+/** Whether the current 3D keyboard has a key that this key code presses. */
+export const isLayoutKey = (code: string) => resolveCode(code) !== null
 
 /** Press a key: moves it down and plays its sound. Ignores keys that are already down. */
 export function pressKey(code: string) {
-  const info = KEY_SOUND.get(code)
+  const key = resolveCode(code)
   const state = useBuildStore.getState()
-  if (!info || state.pressedKeys.has(code)) return
+  if (key === null || state.pressedKeys.has(key)) return
+  const info = soundMap(state.product).get(key)!
   soundEngine.unlock() // presses always come from a user gesture, so audio is allowed to start here
-  state.pressKey(code)
+  state.pressKey(key)
   soundEngine.play(info.group, 'down', info.pan)
 }
 
 export function releaseKey(code: string) {
-  const info = KEY_SOUND.get(code)
+  const key = resolveCode(code)
   const state = useBuildStore.getState()
-  if (!info || !state.pressedKeys.has(code)) return
-  state.releaseKey(code)
+  if (key === null || !state.pressedKeys.has(key)) return
+  const info = soundMap(state.product).get(key)!
+  state.releaseKey(key)
   soundEngine.play(info.group, 'up', info.pan)
 }
 

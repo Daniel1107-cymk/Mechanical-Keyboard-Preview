@@ -3,9 +3,8 @@ import { Instance, Instances } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { getSwitch } from '../../data/switches'
-import { useBuildStore } from '../../store/useBuildStore'
-import { LAYOUT, STACK, keyCenter } from '../dimensions'
+import { useCurrentSwitch, useProduct } from '../../config/hooks'
+import { STACK } from '../dimensions'
 import { taperedRoundedBox } from '../geometry/shapes'
 import { KEY_TRAVEL_MM, getKeyTravel } from '../keyMotion'
 import { useAnimatedMaterial } from '../useAnimatedColor'
@@ -36,7 +35,9 @@ const STEM_Y = STACK.stem.y - STACK.switchBottom.y
 
 /** One switch under every key: bottom housing, top housing and stem. Stems move with their keys. */
 export function Switches() {
-  const sw = getSwitch(useBuildStore((s) => s.switchId))
+  const sw = useCurrentSwitch()
+  const { layout: LAYOUT, dims } = useProduct()
+  const keyCenter = dims.keyCenter
   const geo = useMemo(createSwitchGeometries, [])
   const stems = useRef(new Map<string, THREE.Object3D>()).current
 

@@ -3,13 +3,13 @@ import { Text } from '@react-three/drei'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import fontUrl from '@fontsource/inter/files/inter-latin-600-normal.woff?url'
-import { getKeycapSet } from '../../data/keycapSets'
-import type { KeyDef, KeyRole } from '../../data/layouts/tkl'
+import { useCurrentKeycapSet, useProduct } from '../../config/hooks'
+import type { KeyDef, KeyRole } from '../../data/layouts/types'
 import { pressKey, releaseKey } from '../../input/keyActions'
 import { EXPLODED_THRESHOLD, useBuildStore } from '../../store/useBuildStore'
-import { LAYOUT, STACK, U, keyCenter } from '../dimensions'
+import { STACK, U } from '../dimensions'
 import { KEY_TRAVEL_MM, getKeyTravel } from '../keyMotion'
-import { taperedRoundedBox } from '../geometry/shapes'
+import { roundedPolygon, taperedExtrude, taperedRoundedBox } from '../geometry/shapes'
 import { useAnimatedColorValue, useAnimatedMaterial } from '../useAnimatedColor'
 
 const GAP = 1 // space between neighbouring keycaps, mm
@@ -17,20 +17,56 @@ const GAP = 1 // space between neighbouring keycaps, mm
 const isApart = () => useBuildStore.getState().explode > EXPLODED_THRESHOLD
 const TOP_INSET = 2.8
 
-// One geometry per keycap width, shared by every key of that width.
-const geometryCache = new Map<number, THREE.BufferGeometry>()
-function keycapGeometry(widthU: number) {
-  let geo = geometryCache.get(widthU)
+const BEVEL = 0.9
+
+/**
+ * The L-shaped ISO Enter, drawn around its stem. Its top (back) half is 1.5u wide and its lower
+ * (front) half 1.25u wide, right-aligned, so the stem sits 0.625u from the right edge.
+ */
+function isoEnterGeometry() {
+  // The outline sits this far inside the key's true edge: half the gap to neighbours, plus the
+  // bevel, which grows the outline back out.
+  const d = GAP / 2 + BEVEL
+  const right = 0.625 * U - d
+  const leftLower = -0.625 * U + d
+  const leftTop = -0.875 * U + d
+  const front = -U + d
+  const back = U - d
+  const step = d // the edge where the narrower half starts (middle of the key, moved inward)
+  return taperedExtrude(
+    roundedPolygon(
+      [
+        [leftLower, front],
+        [right, front],
+        [right, back],
+        [leftTop, back],
+        [leftTop, step],
+        [leftLower, step],
+      ],
+      2,
+    ),
+    { height: STACK.keycap.h, inset: TOP_INSET, bevel: BEVEL },
+  )
+}
+
+// One geometry per keycap size, shared by every key of that size (and every keyboard).
+const geometryCache = new Map<string, THREE.BufferGeometry>()
+function keycapGeometry(def: KeyDef) {
+  const name = `${def.shape ?? 'rect'}:${def.w}x${def.h}`
+  let geo = geometryCache.get(name)
   if (!geo) {
-    geo = taperedRoundedBox({
-      width: widthU * U - GAP,
-      depth: U - GAP,
-      height: STACK.keycap.h,
-      inset: TOP_INSET,
-      radius: 2,
-      bevel: 0.9,
-    })
-    geometryCache.set(widthU, geo)
+    geo =
+      def.shape === 'iso-enter'
+        ? isoEnterGeometry()
+        : taperedRoundedBox({
+            width: def.w * U - GAP,
+            depth: def.h * U - GAP,
+            height: STACK.keycap.h,
+            inset: TOP_INSET,
+            radius: 2,
+            bevel: BEVEL,
+          })
+    geometryCache.set(name, geo)
   }
   return geo
 }
@@ -43,6 +79,9 @@ const LEGEND_GLYPH: Record<string, [glyph: string, rotation: number]> = {
 
 interface KeycapProps {
   def: KeyDef
+  /** Position of the key's centre on the X/Z plane, mm. */
+  x: number
+  z: number
   material: THREE.Material
   /** Shared, animated colour object; the text re-reads it every frame. */
   legendColor: THREE.Color
@@ -50,8 +89,7 @@ interface KeycapProps {
   onPress: (code: string, e: ThreeEvent<PointerEvent>) => void
 }
 
-const Keycap = memo(function Keycap({ def, material, legendColor, groups, onPress }: KeycapProps) {
-  const [x, z] = keyCenter(def)
+const Keycap = memo(function Keycap({ def, x, z, material, legendColor, groups, onPress }: KeycapProps) {
   const [glyph, glyphRotation] = LEGEND_GLYPH[def.legend] ?? [def.legend, 0]
   const fontSize = glyph.length > 1 ? 2.6 : 4.4
 
@@ -67,7 +105,7 @@ const Keycap = memo(function Keycap({ def, material, legendColor, groups, onPres
       onPointerOver={() => !isApart() && (document.body.style.cursor = 'pointer')}
       onPointerOut={() => !isApart() && (document.body.style.cursor = '')}
     >
-      <mesh geometry={keycapGeometry(def.w)} material={material} castShadow receiveShadow />
+      <mesh geometry={keycapGeometry(def)} material={material} castShadow receiveShadow />
       {glyph && (
         <Text
           font={fontUrl}
@@ -75,7 +113,8 @@ const Keycap = memo(function Keycap({ def, material, legendColor, groups, onPres
           color={legendColor}
           anchorX="center"
           anchorY="middle"
-          position={[0, STACK.keycap.h + 0.02, 0]}
+          // The ISO Enter's label goes in the middle of its wider top half, not over the stem.
+          position={[def.shape === 'iso-enter' ? -0.125 * U : 0, STACK.keycap.h + 0.02, def.shape === 'iso-enter' ? -0.5 * U : 0]}
           rotation={[-Math.PI / 2, 0, glyphRotation]}
         >
           {glyph}
@@ -87,7 +126,8 @@ const Keycap = memo(function Keycap({ def, material, legendColor, groups, onPres
 
 /** Every keycap with its legend. Keys move down while pressed and can be clicked. */
 export function Keycaps() {
-  const set = getKeycapSet(useBuildStore((s) => s.keycapSetId))
+  const set = useCurrentKeycapSet()
+  const { layout, dims } = useProduct()
   const controls = useThree((s) => s.controls) as { enabled: boolean } | null
   const groups = useRef(new Map<string, THREE.Group>()).current
 
@@ -133,16 +173,21 @@ export function Keycaps() {
 
   return (
     <group>
-      {LAYOUT.map((def) => (
-        <Keycap
-          key={def.code}
-          def={def}
-          material={materials[def.role]}
-          legendColor={legendColors[def.role]}
-          groups={groups}
-          onPress={onPress}
-        />
-      ))}
+      {layout.map((def) => {
+        const [x, z] = dims.keyCenter(def)
+        return (
+          <Keycap
+            key={def.code}
+            def={def}
+            x={x}
+            z={z}
+            material={materials[def.role]}
+            legendColor={legendColors[def.role]}
+            groups={groups}
+            onPress={onPress}
+          />
+        )
+      })}
     </group>
   )
 }

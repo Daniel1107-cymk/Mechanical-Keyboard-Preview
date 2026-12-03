@@ -1,0 +1,308 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import demoJson from '../config/demo.json'
+import { parseStore } from '../config/schema'
+import { BrandForm } from './BrandForm'
+import { ProductForm } from './ProductForm'
+import { clearDraft, loadDraft, newStore, saveDraft, type Raw } from './draft'
+import { Button, inputClass } from './fields'
+
+const PREVIEW_DELAY_MS = 400
+
+/** A file name from the store's name: "Acme Keys" becomes "acme-keys.json". */
+const fileNameFor = (raw: Raw) =>
+  `${String(raw.brand?.name ?? 'store').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'store'}.json`
+
+export function Editor() {
+  const [raw, setRaw] = useState<Raw>(() => loadDraft() ?? newStore())
+  const [tab, setTab] = useState<'form' | 'json'>('form')
+  const [selected, setSelected] = useState(0)
+  const [jsonText, setJsonText] = useState('')
+  const [jsonError, setJsonError] = useState<string | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+  const [previewReady, setPreviewReady] = useState(false)
+  const frame = useRef<HTMLIFrameElement>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  const result = useMemo(() => parseStore(raw), [raw])
+  const products: Raw[] = Array.isArray(raw.products) ? raw.products : []
+  const index = Math.min(selected, Math.max(products.length - 1, 0))
+
+  /** Change a copy of the settings, so React sees a new object. */
+  const edit = useCallback((fn: (draft: Raw) => void) => {
+    setRaw((prev) => {
+      const next = structuredClone(prev)
+      fn(next)
+      return next
+    })
+  }, [])
+
+  // Keep a draft in the browser.
+  useEffect(() => {
+    const t = setTimeout(() => saveDraft(raw), 300)
+    return () => clearTimeout(t)
+  }, [raw])
+
+  // The JSON tab shows the settings as text; refresh it when the settings change from elsewhere.
+  useEffect(() => {
+    if (tab === 'json') {
+      setJsonText(JSON.stringify(raw, null, 2))
+      setJsonError(null)
+    }
+    // only when opening the tab or when the form side changed the settings
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, raw === undefined])
+
+  // The preview tells us when it is ready; then it is sent the settings, and again after every edit.
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && e.data?.type === 'kbp:preview-ready') {
+        setPreviewReady(true)
+      }
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [])
+
+  const selectedId = products[index]?.id
+  useEffect(() => {
+    if (!previewReady || !result.ok) return
+    const t = setTimeout(() => {
+      frame.current?.contentWindow?.postMessage(
+        { source: 'keyboard-preview-editor', type: 'kbp:set-config', config: raw, productId: selectedId },
+        window.location.origin,
+      )
+    }, PREVIEW_DELAY_MS)
+    return () => clearTimeout(t)
+  }, [previewReady, result.ok, raw, selectedId])
+
+  const note = (text: string) => {
+    setMessage(text)
+    setTimeout(() => setMessage((m) => (m === text ? null : m)), 3500)
+  }
+
+  const replaceAll = (next: Raw, text: string) => {
+    setRaw(next)
+    setSelected(0)
+    setJsonError(null)
+    note(text)
+  }
+
+  const importText = (text: string, source: string) => {
+    try {
+      const parsed = JSON.parse(text)
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('it is not a settings file')
+      replaceAll(parsed, `Loaded ${source}.`)
+    } catch (err) {
+      note(`Couldn't read ${source}: ${err instanceof Error ? err.message : 'not valid JSON'}.`)
+    }
+  }
+
+  const download = () => {
+    const blob = new Blob([JSON.stringify(raw, null, 2) + '\n'], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = fileNameFor(raw)
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000) // not at once: the browser may still be reading it
+    note(`Downloaded ${fileNameFor(raw)}.`)
+  }
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(raw, null, 2))
+      note('Copied the settings.')
+    } catch {
+      note("Couldn't copy. Use the JSON tab and copy from there.")
+    }
+  }
+
+  const addProduct = () => {
+    let n = products.length + 1
+    while (products.some((p) => p.id === `keyboard-${n}`)) n++
+    edit((d) => {
+      d.products ??= []
+      d.products.push({ id: `keyboard-${n}`, name: `Keyboard ${n}`, layout: 'tkl' })
+    })
+    setSelected(products.length)
+  }
+
+  const errors = result.ok ? [] : result.errors
+
+  return (
+    <div className="flex h-full flex-col bg-[#f4f2ee] text-stone-900">
+      <header className="flex flex-wrap items-center gap-2 border-b border-stone-900/10 bg-white/70 px-4 py-2.5">
+        <h1 className="mr-auto text-base font-semibold">Store editor</h1>
+        {message && <span role="status" className="text-xs text-stone-600">{message}</span>}
+        <Button onClick={() => replaceAll(newStore(), 'a new empty file')}>New</Button>
+        <Button onClick={() => replaceAll(structuredClone(demoJson) as Raw, 'the demo settings')}>Start from the demo</Button>
+        <Button
+          onClick={async () => {
+            try {
+              const res = await fetch(`${import.meta.env.BASE_URL}stores/example.json`)
+              importText(await res.text(), 'the example store')
+            } catch {
+              note("Couldn't load the example store.")
+            }
+          }}
+        >
+          Start from the example
+        </Button>
+        <Button onClick={() => fileInput.current?.click()}>Open a file…</Button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={async (e) => {
+            const file = e.target.files?.[0]
+            if (file) importText(await file.text(), file.name)
+            e.target.value = ''
+          }}
+        />
+        <Button onClick={copy}>Copy</Button>
+        <Button primary onClick={download} disabled={!result.ok} title={result.ok ? undefined : 'Fix the problems first'}>
+          Download
+        </Button>
+      </header>
+
+      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,34rem)_1fr]">
+        <div className="min-h-0 overflow-y-auto p-4">
+          <div role="tablist" className="mb-3 flex gap-1 rounded-lg bg-stone-900/5 p-0.5 text-xs">
+            {(['form', 'json'] as const).map((t) => (
+              <button
+                key={t}
+                role="tab"
+                aria-selected={tab === t}
+                onClick={() => setTab(t)}
+                className="flex-1 rounded-md px-3 py-1.5 font-medium text-stone-600 aria-selected:bg-white aria-selected:text-stone-900 aria-selected:shadow-sm"
+              >
+                {t === 'form' ? 'Form' : 'JSON (everything)'}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'form' ? (
+            <div className="space-y-4">
+              <BrandForm raw={raw} edit={edit} />
+
+              <div>
+                <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                  {products.map((p, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setSelected(i)}
+                      aria-pressed={i === index}
+                      className="rounded-lg bg-stone-900/5 px-3 py-1.5 text-xs font-medium text-stone-700 aria-pressed:bg-accent aria-pressed:text-accent-fg"
+                    >
+                      {p.name || p.id || `Keyboard ${i + 1}`}
+                    </button>
+                  ))}
+                  <Button onClick={addProduct}>Add a keyboard</Button>
+                </div>
+                {products[index] ? (
+                  <ProductForm
+                    key={index}
+                    product={products[index]}
+                    edit={(fn) => edit((d) => fn(d.products[index]))}
+                    onDuplicate={() => {
+                      edit((d) => {
+                        const copy = structuredClone(d.products[index])
+                        copy.id = `${copy.id ?? 'keyboard'}-copy`
+                        copy.name = `${copy.name ?? 'Keyboard'} (copy)`
+                        d.products.splice(index + 1, 0, copy)
+                      })
+                      setSelected(index + 1)
+                    }}
+                    onRemove={
+                      products.length > 1
+                        ? () => {
+                            edit((d) => d.products.splice(index, 1))
+                            setSelected(Math.max(0, index - 1))
+                          }
+                        : undefined
+                    }
+                  />
+                ) : (
+                  <p className="text-sm text-stone-600">No keyboards yet. Add one above.</p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div>
+              <p className="mb-2 text-xs text-stone-600">
+                The whole settings file. Use this for store-made switches and keycap sets, and custom part wording. Valid
+                changes apply as you type.
+              </p>
+              <textarea
+                aria-label="Settings JSON"
+                spellCheck={false}
+                className={`${inputClass} h-[60vh] font-mono text-xs`}
+                value={jsonText}
+                onChange={(e) => {
+                  setJsonText(e.target.value)
+                  try {
+                    const parsed = JSON.parse(e.target.value)
+                    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('should be an object')
+                    setRaw(parsed)
+                    setJsonError(null)
+                  } catch (err) {
+                    setJsonError(err instanceof Error ? err.message : 'not valid JSON')
+                  }
+                }}
+              />
+              {jsonError && <p className="mt-1 text-xs text-red-700">Not valid JSON yet: {jsonError}</p>}
+            </div>
+          )}
+        </div>
+
+        <div className="flex min-h-[28rem] flex-col border-t border-stone-900/10 lg:border-l lg:border-t-0">
+          <div className="flex items-center gap-2 px-4 py-2 text-xs text-stone-600">
+            <span className="font-medium text-stone-800">Live preview</span>
+            {!previewReady && <span>Loading…</span>}
+            {previewReady && !result.ok && <span className="text-amber-800">Showing the last settings that worked</span>}
+          </div>
+          <iframe
+            ref={frame}
+            title="Live preview"
+            src={`${import.meta.env.BASE_URL}?preview=1&embed=1`}
+            className="min-h-0 w-full flex-1 border-0"
+          />
+          <div className="max-h-48 overflow-y-auto border-t border-stone-900/10 bg-white/70 px-4 py-3" aria-live="polite">
+            {result.ok ? (
+              <p className="text-xs font-medium text-emerald-800">
+                No problems. {result.store.products.length} keyboard{result.store.products.length === 1 ? '' : 's'}, ready to download.
+              </p>
+            ) : (
+              <>
+                <p className="text-xs font-medium text-red-800">
+                  {errors.length} problem{errors.length === 1 ? '' : 's'} to fix before downloading:
+                </p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-stone-700">
+                  {errors.map((e, i) => (
+                    <li key={i}>{e}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <footer className="border-t border-stone-900/10 bg-white/70 px-4 py-1.5 text-[11px] text-stone-500">
+        Your work is saved in this browser only.{' '}
+        <button
+          type="button"
+          className="underline"
+          onClick={() => {
+            clearDraft()
+            replaceAll(newStore(), 'a new empty file')
+          }}
+        >
+          Discard the saved draft
+        </button>
+      </footer>
+    </div>
+  )
+}

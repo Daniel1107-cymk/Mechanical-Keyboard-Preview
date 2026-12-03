@@ -1,5 +1,5 @@
 import { useSoundStatus } from '../audio/useSoundSync'
-import { getSwitch } from '../data/switches'
+import { useCurrentSwitch } from '../config/hooks'
 import { useBuildStore } from '../store/useBuildStore'
 import { blurAfterClick } from './blurAfterClick'
 
@@ -53,7 +53,7 @@ export function SoundControls() {
 
 /** Says whether the current switch plays recorded or placeholder sounds. */
 export function SoundSourceNote() {
-  const sw = getSwitch(useBuildStore((s) => s.switchId))
+  const sw = useCurrentSwitch()
   const { source } = useSoundStatus()
 
   return (

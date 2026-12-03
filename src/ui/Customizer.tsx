@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react'
-import { getSwitch } from '../data/switches'
+import { useCurrentSwitch } from '../config/hooks'
 import { useBuildStore } from '../store/useBuildStore'
+import { BuyButton } from './BuyButton'
 import { CaseColorPicker } from './CaseColorPicker'
 import { KeycapPicker } from './KeycapPicker'
+import { ProductPicker } from './ProductPicker'
 import { ShareBuildButton } from './ShareBuildButton'
 import { SoundControls, SoundSourceNote } from './SoundControls'
 import { SwitchPicker } from './SwitchPicker'
@@ -22,7 +24,8 @@ const startsOpen = () => typeof window === 'undefined' || window.matchMedia('(mi
 /** Sound controls plus the build options: switch, keycaps and case colour. */
 export function Customizer() {
   const [open, setOpen] = useState(startsOpen)
-  const sw = getSwitch(useBuildStore((s) => s.switchId))
+  const sw = useCurrentSwitch()
+  const hasSeveralProducts = useBuildStore((s) => s.products.length > 1)
 
   return (
     <aside className="w-full rounded-2xl bg-white/75 p-3 shadow-sm ring-1 ring-stone-900/5 backdrop-blur sm:w-72 sm:p-4">
@@ -51,13 +54,23 @@ export function Customizer() {
         </button>
       </div>
 
+      {/* Outside the foldable options, so it stays within reach on phones. */}
+      <BuyButton />
+
       {/* The scroll area crops its edges, so it reaches 6px into the panel's padding (content stays put
           via matching padding). That leaves room for the selected swatch's ring and hover zoom. */}
       <div
         id="customizer-options"
         hidden={!open}
-        className="-mx-1.5 max-h-[50vh] overflow-y-auto px-1.5 sm:max-h-[calc(100vh-8rem)]"
+        // On wide screens the panel stops short of the bottom, leaving room for the typing box under it.
+        className="-mx-1.5 max-h-[50vh] overflow-y-auto px-1.5 sm:max-h-[calc(100vh-19rem)]"
       >
+        {hasSeveralProducts && (
+          <Section title="Keyboard">
+            <ProductPicker />
+          </Section>
+        )}
+
         <Section title="Switch">
           <SwitchPicker />
           <p className="mt-2 text-xs leading-relaxed text-stone-600">{sw.description}</p>

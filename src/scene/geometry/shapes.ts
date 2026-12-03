@@ -61,6 +61,47 @@ export function taperedRoundedBox(opts: {
     opts.depth - bevel * 2,
     opts.radius,
   )
+  return taperedExtrude(shape, opts)
+}
+
+/**
+ * A closed outline with every corner rounded, for non-rectangular keycaps. Points go around the
+ * outline in order, in the shape's X/Y plane (shape Y maps to world -Z once laid flat).
+ */
+export function roundedPolygon(points: [x: number, y: number][], radius: number): THREE.Shape {
+  const shape = new THREE.Shape()
+  const n = points.length
+  const toward = (from: [number, number], to: [number, number], distance: number): [number, number] => {
+    const dx = to[0] - from[0]
+    const dy = to[1] - from[1]
+    const length = Math.hypot(dx, dy)
+    return [from[0] + (dx / length) * distance, from[1] + (dy / length) * distance]
+  }
+  for (let i = 0; i < n; i++) {
+    const prev = points[(i + n - 1) % n]
+    const cur = points[i]
+    const next = points[(i + 1) % n]
+    // Never round further than half of either neighbouring edge.
+    const r = Math.min(radius, Math.hypot(prev[0] - cur[0], prev[1] - cur[1]) / 2, Math.hypot(next[0] - cur[0], next[1] - cur[1]) / 2)
+    const start = toward(cur, prev, r)
+    const end = toward(cur, next, r)
+    if (i === 0) shape.moveTo(start[0], start[1])
+    else shape.lineTo(start[0], start[1])
+    shape.quadraticCurveTo(cur[0], cur[1], end[0], end[1])
+  }
+  shape.closePath()
+  return shape
+}
+
+/**
+ * Extrude `shape` upward (bottom at y = 0) and pull the top inward, giving the sloped sides of a keycap.
+ * The shape is expected to already be smaller by `bevel`, which the bevel then adds back.
+ */
+export function taperedExtrude(
+  shape: THREE.Shape,
+  opts: { height: number; inset: number; bevel?: number },
+): THREE.BufferGeometry {
+  const bevel = opts.bevel ?? 0
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: Math.max(0.01, opts.height - bevel * 2),
     bevelEnabled: bevel > 0,

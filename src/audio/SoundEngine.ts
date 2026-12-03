@@ -16,9 +16,12 @@ const GAIN_JITTER = 0.1
 let decoder: OfflineAudioContext | null = null
 const getDecoder = () => (decoder ??= new OfflineAudioContext(1, 1, 48000))
 
-/** Load recordings from public/sounds/<pack>/. Returns null when the pack has no manifest. */
-async function loadRecordedPack(packId: string): Promise<SoundPack | null> {
-  const base = `${import.meta.env.BASE_URL}sounds/${packId}/`
+/** Where sound packs are found unless a store sets its own location. */
+const DEFAULT_BASE_URL = `${import.meta.env.BASE_URL}sounds/`
+
+/** Load recordings from <baseUrl>/<pack>/. Returns null when the pack has no manifest. */
+async function loadRecordedPack(baseUrl: string, packId: string): Promise<SoundPack | null> {
+  const base = `${baseUrl}${packId}/`
   let manifest: SoundManifest
   try {
     const res = await fetch(`${base}manifest.json`)
@@ -90,10 +93,17 @@ class SoundEngine {
     if (this.ctx.state === 'suspended') void this.ctx.resume()
   }
 
+  private baseUrl = DEFAULT_BASE_URL
+
+  /** Where sound packs are loaded from (must end with a slash); undefined restores the default. */
+  setBaseUrl(baseUrl: string | undefined) {
+    this.baseUrl = baseUrl ?? DEFAULT_BASE_URL
+  }
+
   async setSwitch(sw: SwitchDef) {
     const request = ++this.packRequest
     this.setStatus({ source: 'loading' })
-    const recorded = await loadRecordedPack(sw.soundPack)
+    const recorded = await loadRecordedPack(this.baseUrl, sw.soundPack)
     if (request !== this.packRequest) return // a newer switch was picked meanwhile
     this.pack = recorded ?? createPlaceholderPack(sw)
     this.lastIndex.clear()

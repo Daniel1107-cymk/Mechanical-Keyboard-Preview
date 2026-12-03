@@ -2,9 +2,8 @@ import { useRef, type ReactNode } from 'react'
 import { Html } from '@react-three/drei'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
-import { PARTS } from '../data/parts'
+import { useProduct } from '../config/hooks'
 import { EXPLODED_THRESHOLD, useBuildStore, type PartId } from '../store/useBuildStore'
-import { CASE_OUTER } from './dimensions'
 import { EXPLODE_GAP_MM, getExplode } from './explodeMotion'
 
 /** How see-through the other parts become while one is selected. */
@@ -56,6 +55,7 @@ interface LayerProps {
 
 /** One part of the keyboard: moves when exploded, glows on hover, fades when another part is selected. */
 export function Layer({ id, index, y, labelY, children }: LayerProps) {
+  const { dims, parts } = useProduct()
   const group = useRef<THREE.Group>(null)
   const label = useRef<HTMLButtonElement>(null)
   const look = useRef<Look>({ glow: 0, opacity: 1 }).current
@@ -102,7 +102,7 @@ export function Layer({ id, index, y, labelY, children }: LayerProps) {
   return (
     <group ref={group} name={id} onPointerOver={onPointerOver} onPointerOut={onPointerOut} onClick={onClick}>
       {children}
-      <Html position={[-CASE_OUTER.width / 2 - 6, labelY, 0]} zIndexRange={[20, 0]}>
+      <Html position={[-dims.caseOuter.width / 2 - 6, labelY, 0]} zIndexRange={[20, 0]}>
         <button
           ref={label}
           type="button"
@@ -114,9 +114,9 @@ export function Layer({ id, index, y, labelY, children }: LayerProps) {
           onPointerEnter={() => useBuildStore.getState().hoverPart(id)}
           onPointerLeave={() => useBuildStore.getState().hoverPart(null)}
           style={{ opacity: 0, pointerEvents: 'none' }}
-          className="-translate-x-full -translate-y-1/2 whitespace-nowrap rounded-full bg-white/85 px-2.5 py-1 text-xs font-medium text-stone-700 shadow-sm ring-1 ring-stone-900/10 backdrop-blur transition-colors data-[active=true]:bg-stone-900 data-[active=true]:text-white"
+          className="-translate-x-full -translate-y-1/2 whitespace-nowrap rounded-full bg-white/85 px-2.5 py-1 text-xs font-medium text-stone-700 shadow-sm ring-1 ring-stone-900/10 backdrop-blur transition-colors data-[active=true]:bg-accent data-[active=true]:text-accent-fg"
         >
-          {PARTS[id].name}
+          {parts[id].name}
         </button>
       </Html>
     </group>

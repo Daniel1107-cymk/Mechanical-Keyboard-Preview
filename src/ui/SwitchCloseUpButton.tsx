@@ -8,7 +8,7 @@ export function SwitchCloseUpButton({ variant = 'panel' }: { variant?: 'panel' |
   const look =
     variant === 'panel'
       ? 'rounded-2xl bg-white/75 px-4 py-2.5 text-stone-800 shadow-sm ring-1 ring-stone-900/5 backdrop-blur hover:bg-white'
-      : 'mt-4 w-full justify-center rounded-xl bg-stone-900 px-3 py-2 text-white hover:bg-stone-700'
+      : 'mt-4 w-full justify-center rounded-xl bg-accent px-3 py-2 text-accent-fg hover:bg-accent/85'
 
   return (
     <button type="button" onClick={() => setCutawayOpen(true)} onPointerUp={blurAfterClick} className={`${base} ${look}`}>

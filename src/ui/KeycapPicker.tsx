@@ -1,5 +1,6 @@
-import { KEYCAP_SETS, type KeycapSet } from '../data/keycapSets'
-import type { KeyRole } from '../data/layouts/tkl'
+import { useProduct } from '../config/hooks'
+import type { KeycapSet } from '../data/keycapSets'
+import type { KeyRole } from '../data/layouts/types'
 import { useBuildStore } from '../store/useBuildStore'
 import { blurAfterClick } from './blurAfterClick'
 
@@ -26,12 +27,13 @@ function SetPreview({ set }: { set: KeycapSet }) {
 }
 
 export function KeycapPicker() {
+  const { keycapSets } = useProduct()
   const keycapSetId = useBuildStore((s) => s.keycapSetId)
   const setKeycapSet = useBuildStore((s) => s.setKeycapSet)
 
   return (
     <div role="radiogroup" aria-label="Keycap set" className="mt-2 grid grid-cols-2 gap-1.5">
-      {KEYCAP_SETS.map((set) => {
+      {keycapSets.map((set) => {
         const selected = set.id === keycapSetId
         return (
           <button
@@ -39,10 +41,11 @@ export function KeycapPicker() {
             type="button"
             role="radio"
             aria-checked={selected}
+            title={set.name}
             onClick={() => setKeycapSet(set.id)}
             onPointerUp={blurAfterClick}
             className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors ${
-              selected ? 'bg-stone-900 text-white' : 'bg-stone-900/5 text-stone-700 hover:bg-stone-900/10'
+              selected ? 'bg-accent text-accent-fg' : 'bg-stone-900/5 text-stone-700 hover:bg-stone-900/10'
             }`}
           >
             <SetPreview set={set} />

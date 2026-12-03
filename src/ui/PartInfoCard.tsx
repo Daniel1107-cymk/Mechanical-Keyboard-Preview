@@ -1,9 +1,10 @@
-import { PARTS } from '../data/parts'
+import { useProduct } from '../config/hooks'
 import { EXPLODED_THRESHOLD, useBuildStore } from '../store/useBuildStore'
 import { SwitchCloseUpButton } from './SwitchCloseUpButton'
 
 /** Details about the selected part, or a hint on how to pick one. */
 export function PartInfoCard() {
+  const { parts } = useProduct()
   const selectedPart = useBuildStore((s) => s.selectedPart)
   const apart = useBuildStore((s) => s.explode > EXPLODED_THRESHOLD)
   const selectPart = useBuildStore((s) => s.selectPart)
@@ -18,7 +19,7 @@ export function PartInfoCard() {
     )
   }
 
-  const part = PARTS[selectedPart]
+  const part = parts[selectedPart]
   return (
     <article
       aria-live="polite"

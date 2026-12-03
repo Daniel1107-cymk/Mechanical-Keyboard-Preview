@@ -39,6 +39,7 @@ export function CameraRig() {
   const height = useThree((s) => s.size.height)
   const apart = useBuildStore((s) => s.explode > EXPLODED_THRESHOLD)
   const selectedPart = useBuildStore((s) => s.selectedPart)
+  const viewScale = useBuildStore((s) => s.product.dims.viewScale)
   const firstMove = useRef(true)
 
   useEffect(() => {
@@ -66,7 +67,11 @@ export function CameraRig() {
     const reserveLeft = apart ? (wide ? SIDE_PANEL_PX : LABEL_ROOM_PX) : 0
     const usableWidth = width - reserveLeft - reserveRight
     const fitAspect = wide ? view.fitAspect : (view.narrowFitAspect ?? view.fitAspect)
-    const scale = Math.max(1, fitAspect / (usableWidth / height))
+    // The views were tuned for the tenkeyless keyboard (viewScale 1), so other sizes scale the distance.
+    // Apart, the stack is mostly as tall as ever, so a smaller keyboard follows its size only halfway.
+    // A wider one follows it fully, so its labels (which sit just left of the case) stay clear of the panels.
+    const sizeFactor = apart ? Math.max((1 + viewScale) / 2, viewScale) : viewScale
+    const scale = sizeFactor * Math.max(1, fitAspect / (usableWidth / height))
     const [px, py, pz] = view.position
     const [tx, ty, tz] = view.target
     void c.setLookAt(px * scale, py * scale, pz * scale, tx, ty, tz, animate)
@@ -77,7 +82,7 @@ export function CameraRig() {
     const visibleWidth = 2 * distance * Math.tan(fov / 2) * (width / height)
     const shift = ((reserveRight - reserveLeft) / 2 / width) * visibleWidth
     void c.setFocalOffset(shift, 0, 0, animate)
-  }, [apart, selectedPart, width, height, scene])
+  }, [apart, selectedPart, viewScale, width, height, scene])
 
   return (
     <CameraControls

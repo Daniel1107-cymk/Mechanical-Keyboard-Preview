@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { buildToUrl } from '../store/buildUrl'
-import { useBuildStore } from '../store/useBuildStore'
+import { currentBuildUrl } from '../store/useUrlSync'
 import { blurAfterClick } from './blurAfterClick'
 
 type Status = 'idle' | 'copied' | 'failed'
@@ -35,7 +34,7 @@ export function ShareBuildButton() {
   }, [status])
 
   const copy = async () => {
-    const url = buildToUrl(useBuildStore.getState())
+    const url = currentBuildUrl()
     try {
       await navigator.clipboard.writeText(url)
       setStatus('copied')

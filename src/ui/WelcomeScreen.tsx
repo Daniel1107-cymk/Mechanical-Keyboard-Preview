@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { soundEngine } from '../audio/SoundEngine'
 import { isTouchDevice } from '../lib/device'
+import { isEmbedded } from '../embed/bridge'
 import { useBuildStore } from '../store/useBuildStore'
 
 const SEEN_KEY = 'keyboard-preview:intro-seen'
@@ -54,7 +55,9 @@ function Spinner() {
  */
 export function WelcomeScreen() {
   const ready = useBuildStore((s) => s.sceneReady)
-  const [showIntro, setShowIntro] = useState(() => !hasSeenIntro())
+  const brand = useBuildStore((s) => s.brand)
+  // Stores can turn the intro off, and an embedded viewer never shows it over the store's page.
+  const [showIntro, setShowIntro] = useState(() => brand.showWelcome && !isEmbedded() && !hasSeenIntro())
   const start = useRef<HTMLButtonElement>(null)
   const touch = isTouchDevice()
 
@@ -93,7 +96,7 @@ export function WelcomeScreen() {
         className="w-full max-w-md rounded-3xl bg-white/90 p-6 shadow-xl ring-1 ring-stone-900/5 sm:p-8"
       >
         <h1 id="welcome-title" className="text-2xl font-semibold tracking-tight text-stone-900">
-          Keyboard Preview
+          {brand.name}
         </h1>
         <p className="mt-1.5 text-sm leading-relaxed text-stone-600">
           Explore a mechanical keyboard in 3D: see what's inside, build your own, and hear how it sounds.
@@ -147,7 +150,7 @@ export function WelcomeScreen() {
           type="button"
           onClick={begin}
           disabled={!ready}
-          className="mt-7 flex w-full items-center justify-center gap-2 rounded-2xl bg-stone-900 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-stone-700 disabled:cursor-wait disabled:bg-stone-900/60"
+          className="mt-7 flex w-full items-center justify-center gap-2 rounded-2xl bg-accent px-4 py-3 text-sm font-medium text-accent-fg transition-colors hover:bg-accent/85 disabled:cursor-wait disabled:bg-accent/60"
         >
           {ready ? (
             'Start exploring'

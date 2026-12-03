@@ -22,6 +22,8 @@ function ReadySignal() {
 export function KeyboardScene() {
   // Pause this scene while the switch close-up covers it.
   const paused = useBuildStore((s) => s.cutawayOpen)
+  const sceneVersion = useBuildStore((s) => s.sceneVersion)
+  const productId = useBuildStore((s) => s.product.id)
   // Phones: fewer pixels and no real-time shadows (the soft ground shadow stays).
   const [lowPower] = useState(isLowPowerDevice)
 
@@ -37,7 +39,8 @@ export function KeyboardScene() {
       <StudioLights />
 
       <Suspense fallback={null}>
-        <Keyboard />
+        {/* Keyed by product, so switching keyboards rebuilds every part from scratch. */}
+        <Keyboard key={`${productId}:${sceneVersion}`} />
         <ReadySignal />
       </Suspense>
 

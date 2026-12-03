@@ -16,7 +16,7 @@ export function ExplodeControls() {
         type="button"
         onClick={() => setExplode(apart ? 0 : 1)}
         onPointerUp={blurAfterClick}
-        className="shrink-0 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-stone-700"
+        className="shrink-0 rounded-xl bg-accent px-3.5 py-2 text-xs font-medium text-accent-fg transition-colors hover:bg-accent/85"
       >
         {/* Both labels share one grid cell, so the button is always as wide as the longer one. If its
             width changed, the slider beside it would shift under the pointer and flip the label back

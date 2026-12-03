@@ -1,0 +1,7 @@
+# Netlify headers template (copied into dist/ by the build). See docs/embedding.md.
+#
+# To let only your stores' sites put the viewer in a frame, remove the leading "# " below and list
+# every store origin. Until then the viewer can be framed by any site.
+#
+# /*
+#   Content-Security-Policy: frame-ancestors 'self' https://shop.example.com https://other-store.example.com

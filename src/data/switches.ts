@@ -14,6 +14,7 @@ export interface SwitchDef {
   description: string
 }
 
+/** The built-in switches. A store's config lists these by id, or adds its own. */
 export const SWITCHES: SwitchDef[] = [
   {
     id: 'red',
@@ -60,5 +61,3 @@ export const SWITCHES: SwitchDef[] = [
     description: 'Self-lubricating POM housing for a deep, smooth "creamy" sound.',
   },
 ]
-
-export const getSwitch = (id: string) => SWITCHES.find((s) => s.id === id) ?? SWITCHES[0]

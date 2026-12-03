@@ -1,6 +1,7 @@
 import { create } from 'zustand'
-import { DEFAULT_CASE_COLOR } from '../data/caseColors'
-import { readBuildFromUrl } from './buildUrl'
+import { DEMO_STORE } from '../config/loadStore'
+import type { BrandSettings, ResolvedProduct, ResolvedStore } from '../config/schema'
+import { reconcileBuild, readSelectionFromUrl } from './buildUrl'
 
 /** Above this explode amount, the keyboard counts as "apart": parts are clickable and labelled. */
 export const EXPLODED_THRESHOLD = 0.25
@@ -16,9 +17,17 @@ export type PartId =
   | 'caseTop'
 
 interface BuildState {
+  // The store's settings and the keyboard being shown
+  brand: BrandSettings
+  soundsBaseUrl?: string
+  products: ResolvedProduct[]
+  product: ResolvedProduct
+
+  // The build: always one of the choices the current product offers
   switchId: string
   caseColor: string
   keycapSetId: string
+
   /** 0 = assembled, 1 = fully exploded. */
   explode: number
   selectedPart: PartId | null
@@ -30,7 +39,18 @@ interface BuildState {
   cutawayOpen: boolean
   /** The keyboard has finished loading and has been drawn. */
   sceneReady: boolean
+  /** Changes when the 3D keyboard must be rebuilt from scratch (see refreshStore). */
+  sceneVersion: number
 
+  /** Replace the store's settings (and the build, from the page link). */
+  loadStore: (store: ResolvedStore) => void
+  /**
+   * Swap in edited settings (from the editor's live preview), keeping the current keyboard and choices
+   * wherever they still exist. The 3D keyboard is only rebuilt when its shape or finish changed.
+   */
+  refreshStore: (store: ResolvedStore, productId?: string) => void
+  /** Show another of the store's keyboards, keeping the choices it also offers. */
+  selectProduct: (id: string) => void
   setSwitch: (id: string) => void
   setCaseColor: (color: string) => void
   setKeycapSet: (id: string) => void
@@ -46,11 +66,20 @@ interface BuildState {
   setSceneReady: () => void
 }
 
+/** The parts of the state that come from a store's settings and the page link. */
+function stateForStore(store: ResolvedStore) {
+  const { product, build } = readSelectionFromUrl(store.products)
+  return {
+    brand: store.brand,
+    soundsBaseUrl: store.sounds.baseUrl,
+    products: store.products,
+    product,
+    ...build,
+  }
+}
+
 export const useBuildStore = create<BuildState>((set) => ({
-  switchId: 'brown',
-  caseColor: DEFAULT_CASE_COLOR,
-  keycapSetId: 'classic',
-  ...readBuildFromUrl(), // a shared link overrides the defaults
+  ...stateForStore(DEMO_STORE), // starts as the demo; main.tsx loads another store when the link asks for one
   explode: 0,
   selectedPart: null,
   hoveredPart: null,
@@ -59,7 +88,48 @@ export const useBuildStore = create<BuildState>((set) => ({
   volume: 0.8,
   cutawayOpen: false,
   sceneReady: false,
+  sceneVersion: 0,
 
+  loadStore: (store) => set({ ...stateForStore(store), selectedPart: null, hoveredPart: null, pressedKeys: new Set() }),
+  refreshStore: (store, productId) =>
+    set((s) => {
+      const product =
+        store.products.find((p) => p.id === productId) ??
+        store.products.find((p) => p.id === s.product.id) ??
+        store.products[0]
+      const old = s.product
+      const rebuild =
+        old.id !== product.id ||
+        old.layoutId !== product.layoutId ||
+        old.isoEnter !== product.isoEnter ||
+        old.tiltDeg !== product.tiltDeg ||
+        old.caseFinish.metalness !== product.caseFinish.metalness ||
+        old.caseFinish.roughness !== product.caseFinish.roughness
+      return {
+        brand: store.brand,
+        soundsBaseUrl: store.sounds.baseUrl,
+        products: store.products,
+        product,
+        ...reconcileBuild(product, { switchId: s.switchId, keycapSetId: s.keycapSetId, caseColor: s.caseColor }),
+        selectedPart: null,
+        hoveredPart: null,
+        pressedKeys: new Set(),
+        sceneVersion: rebuild ? s.sceneVersion + 1 : s.sceneVersion,
+      }
+    }),
+  selectProduct: (id) =>
+    set((s) => {
+      const product = s.products.find((p) => p.id === id)
+      if (!product || product === s.product) return s
+      return {
+        product,
+        ...reconcileBuild(product, { switchId: s.switchId, keycapSetId: s.keycapSetId, caseColor: s.caseColor }),
+        selectedPart: null,
+        hoveredPart: null,
+        pressedKeys: new Set(),
+        cutawayOpen: false,
+      }
+    }),
   setSwitch: (switchId) => set({ switchId }),
   setCaseColor: (caseColor) => set({ caseColor }),
   setKeycapSet: (keycapSetId) => set({ keycapSetId }),

@@ -2,9 +2,8 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
-import { getSwitch } from '../data/switches'
+import { useCurrentSwitch } from '../config/hooks'
 import { isLowPowerDevice } from '../lib/device'
-import { useBuildStore } from '../store/useBuildStore'
 import { ACTUATION_MM, SWITCH_TRAVEL_MM, stepCutaway, cutaway } from './cutawayMotion'
 import { StudioLights } from './StudioLights'
 import { useAnimatedMaterial } from './useAnimatedColor'
@@ -131,7 +130,7 @@ function useHousingMaterial(color: string, mode: CutawayMode) {
 }
 
 function SwitchModel({ mode }: { mode: CutawayMode }) {
-  const sw = getSwitch(useBuildStore((s) => s.switchId))
+  const sw = useCurrentSwitch()
   const geo = useMemo(createGeometries, [])
 
   const bottomMat = useHousingMaterial(sw.bottomHousingColor, mode)

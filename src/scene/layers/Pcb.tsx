@@ -1,13 +1,16 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { KEY_AREA, LAYOUT, PLATE_SIZE, STACK, U, keyCenter } from '../dimensions'
+import { useProduct } from '../../config/hooks'
+import type { KeyDef } from '../../data/layouts/types'
+import { STACK, U, type Dimensions } from '../dimensions'
 
 const BOARD_COLOR = '#14321f'
 const TRACE_COLOR = '#2c6b44'
 const PAD_COLOR = '#d6b25e'
 
 /** Draws the PCB's top face: traces, switch footprints and diode pads. */
-function drawPcbTexture(): THREE.CanvasTexture {
+function drawPcbTexture(LAYOUT: KeyDef[], dims: Dimensions): THREE.CanvasTexture {
+  const { keyArea: KEY_AREA, plateSize: PLATE_SIZE, keyCenter } = dims
   const pxPerMm = 6
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(PLATE_SIZE.width * pxPerMm)
@@ -82,8 +85,10 @@ function drawPcbTexture(): THREE.CanvasTexture {
 
 /** Printed circuit board: reads which switch is pressed and sends it to the computer. */
 export function Pcb() {
-  const texture = useMemo(drawPcbTexture, [])
-  const { width, depth } = PLATE_SIZE
+  const { layout, dims } = useProduct()
+  const texture = useMemo(() => drawPcbTexture(layout, dims), [layout, dims])
+  useEffect(() => () => texture.dispose(), [texture])
+  const { width, depth } = dims.plateSize
   const h = STACK.pcb.h
 
   return (

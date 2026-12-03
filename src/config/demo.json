@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "brand": {
+    "name": "Keyboard Preview"
+  },
+  "products": [
+    {
+      "id": "tkl",
+      "name": "Tenkeyless keyboard",
+      "layout": "tkl",
+      "switches": ["red", "brown", "blue", "cream"],
+      "keycapSets": ["classic", "midnight", "olive", "sakura"],
+      "defaults": { "switch": "brown", "caps": "classic", "case": "#d9d6cf" }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import type { KeyRole } from './layouts/tkl'
+import type { KeyRole } from './layouts/types'
 
 export interface KeycapColors {
   cap: string
@@ -11,6 +11,7 @@ export interface KeycapSet {
   colors: Record<KeyRole, KeycapColors>
 }
 
+/** The built-in keycap sets. A store's config lists these by id, or adds its own. */
 export const KEYCAP_SETS: KeycapSet[] = [
   {
     id: 'classic',
@@ -49,5 +50,3 @@ export const KEYCAP_SETS: KeycapSet[] = [
     },
   },
 ]
-
-export const getKeycapSet = (id: string) => KEYCAP_SETS.find((s) => s.id === id) ?? KEYCAP_SETS[0]

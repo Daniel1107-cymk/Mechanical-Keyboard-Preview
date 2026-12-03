@@ -1,5 +1,16 @@
 @import 'tailwindcss';
 
+/* The store's accent colour. Set at runtime from the store settings; these are the demo's values. */
+:root {
+  --accent: #1c1917;
+  --accent-fg: #ffffff;
+}
+
+@theme inline {
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+}
+
 html,
 body,
 #root {

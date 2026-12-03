@@ -1,37 +1,64 @@
-// The chosen build is kept in the page link (?switch=blue&caps=olive&case=27324a) so it can be shared.
+// The chosen build is kept in the page link so it can be shared:
+//   ?switch=blue&caps=olive&case=27324a            one keyboard
+//   ?product=65-iso&switch=blue&caps=olive&case=…  a store with several keyboards
+// Everything read from a link is checked against what the product actually offers.
 
-import { SWITCHES } from '../data/switches'
-import { KEYCAP_SETS } from '../data/keycapSets'
-
-export interface BuildChoice {
-  switchId: string
-  keycapSetId: string
-  caseColor: string
-}
+import type { BuildChoice, ResolvedProduct } from '../config/schema'
 
 const HEX = /^[0-9a-f]{6}$/i
 
-/** Read a build from the current link, ignoring anything missing or invalid. */
-export function readBuildFromUrl(): Partial<BuildChoice> {
-  if (typeof window === 'undefined') return {}
-  const params = new URLSearchParams(window.location.search)
-  const build: Partial<BuildChoice> = {}
+export const isCaseColorAllowed = (product: ResolvedProduct, color: string) =>
+  product.allowCustomCaseColor || product.caseColors.some((c) => c.hex === color)
 
-  const sw = params.get('switch')
-  if (sw && SWITCHES.some((s) => s.id === sw)) build.switchId = sw
+/**
+ * The build to show for `product`: each choice in `wanted` if this product offers it, otherwise the
+ * product's own default. Used for shared links and when switching between products.
+ */
+export function reconcileBuild(product: ResolvedProduct, wanted: Partial<BuildChoice> = {}): BuildChoice {
+  const { defaults } = product
+  return {
+    switchId: product.switches.some((s) => s.id === wanted.switchId) ? wanted.switchId! : defaults.switchId,
+    keycapSetId: product.keycapSets.some((k) => k.id === wanted.keycapSetId) ? wanted.keycapSetId! : defaults.keycapSetId,
+    caseColor: wanted.caseColor && isCaseColorAllowed(product, wanted.caseColor) ? wanted.caseColor : defaults.caseColor,
+  }
+}
 
-  const caps = params.get('caps')
-  if (caps && KEYCAP_SETS.some((k) => k.id === caps)) build.keycapSetId = caps
+export interface Selection {
+  product: ResolvedProduct
+  build: BuildChoice
+}
 
-  const caseColor = params.get('case')
-  if (caseColor && HEX.test(caseColor)) build.caseColor = `#${caseColor.toLowerCase()}`
+/** The product and build a link asks for, falling back to the first product and its defaults. */
+export function readSelectionFromUrl(products: ResolvedProduct[], search = window.location.search): Selection {
+  const params = new URLSearchParams(search)
+  const product = products.find((p) => p.id === params.get('product')) ?? products[0]
 
-  return build
+  const caseParam = params.get('case')
+  return {
+    product,
+    build: reconcileBuild(product, {
+      switchId: params.get('switch') ?? undefined,
+      keycapSetId: params.get('caps') ?? undefined,
+      caseColor: caseParam && HEX.test(caseParam) ? `#${caseParam.toLowerCase()}` : undefined,
+    }),
+  }
+}
+
+/** The build as a query string (`product=…&switch=…&caps=…&case=…`), for the host page and buy links. */
+export function buildToUrlParams(productId: string, build: BuildChoice): string {
+  return new URLSearchParams({
+    product: productId,
+    switch: build.switchId,
+    caps: build.keycapSetId,
+    case: build.caseColor.replace('#', ''),
+  }).toString()
 }
 
 /** The full link for a build, keeping any other query parameters. */
-export function buildToUrl(build: BuildChoice): string {
+export function buildToUrl(productId: string, build: BuildChoice, includeProduct: boolean): string {
   const url = new URL(window.location.href)
+  if (includeProduct) url.searchParams.set('product', productId)
+  else url.searchParams.delete('product')
   url.searchParams.set('switch', build.switchId)
   url.searchParams.set('caps', build.keycapSetId)
   url.searchParams.set('case', build.caseColor.replace('#', ''))

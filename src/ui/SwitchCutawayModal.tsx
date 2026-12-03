@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { forceAt } from '../data/forceCurve'
-import { getSwitch, type SwitchType } from '../data/switches'
+import { useCurrentSwitch } from '../config/hooks'
+import type { SwitchType } from '../data/switches'
 import { ACTUATION_MM, SWITCH_TRAVEL_MM, cutaway, useCutawayTravel } from '../scene/cutawayMotion'
 import { SwitchCutawayScene, type CutawayMode } from '../scene/SwitchCutaway'
 import { useBuildStore } from '../store/useBuildStore'
@@ -51,7 +52,7 @@ function Toggle({ options, value, onChange, label }: {
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
           onPointerUp={blurAfterClick}
-          className="rounded-md px-2.5 py-1 text-stone-600 transition-colors hover:text-stone-900 aria-checked:bg-stone-900 aria-checked:text-white"
+          className="rounded-md px-2.5 py-1 text-stone-600 transition-colors hover:text-stone-900 aria-checked:bg-accent aria-checked:text-accent-fg"
         >
           {o.label}
         </button>
@@ -63,7 +64,7 @@ function Toggle({ options, value, onChange, label }: {
 /** Full-screen close-up of one switch, explaining how a key press works. Loaded on first open. */
 export default function SwitchCutawayDialog() {
   const setOpen = useBuildStore((s) => s.setCutawayOpen)
-  const sw = getSwitch(useBuildStore((s) => s.switchId))
+  const sw = useCurrentSwitch()
   const [mode, setMode] = useState<CutawayMode>('cut')
   const [slow, setSlow] = useState(cutaway.isSlow())
   const travel = useCutawayTravel()
@@ -145,7 +146,7 @@ export default function SwitchCutawayDialog() {
               {...holdHandlers}
               // Stop the phone's long-press menu from appearing while the button is held.
               onContextMenu={(e) => e.preventDefault()}
-              className="touch-none select-none rounded-2xl bg-stone-900 px-5 py-2.5 text-sm font-medium text-white shadow-lg transition-transform active:scale-95 sm:px-6 sm:py-3"
+              className="touch-none select-none rounded-2xl bg-accent px-5 py-2.5 text-sm font-medium text-accent-fg shadow-lg transition-transform active:scale-95 sm:px-6 sm:py-3"
             >
               Hold to press
             </button>

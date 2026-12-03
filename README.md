@@ -9,6 +9,40 @@ Explore a mechanical keyboard in 3D and hear it as you type.
 - **Switch close-up:** a single switch you can press in slow motion, cut open or see-through,
   with a force graph.
 
+## Store settings
+
+What the viewer shows (keyboards, switches, keycap sets, case colours, wording) comes from a settings
+file. With no extra parameters the built-in demo ([src/config/demo.json](src/config/demo.json)) is used.
+
+- `?store=example` loads `public/stores/example.json`, a sample with two keyboards, a store-made
+  switch and keycap set, restricted colours and custom part wording. Copy it as a starting point.
+- `?config=/stores/example.json` loads a settings file by path. A file on another site is refused
+  (otherwise anyone could send a link that shows their own keyboards and buy links under this
+  address), except in development, or if its origin is listed when the site is built:
+  `VITE_ALLOWED_CONFIG_ORIGINS=https://cdn.example.com npm run build`.
+
+### Editor and setup
+
+`/editor.html` is a form-based editor with a live preview that checks the settings as you type and
+downloads the file. [docs/store-setup.md](docs/store-setup.md) is the checklist for onboarding a store.
+
+### Branding, Buy button and embedding
+
+`brand` sets the store's name, logo, accent colour, page title and whether the intro card shows;
+each keyboard can have a `buy` link. To put the viewer in a store's page and receive its events,
+see [docs/embedding.md](docs/embedding.md).
+
+### Layouts
+
+A keyboard's `layout` is one of `60`, `65`, `75`, `tkl` (tenkeyless) or `full` (with number pad).
+Add `"isoEnter": true` for the European layout (L-shaped Enter, short left Shift and an extra key).
+Each board's case, plate, circuit board and camera framing follow its size.
+`public/stores/all-layouts.json` shows every layout, ANSI and ISO, for checking.
+
+A file with mistakes is never shown half-working: the viewer lists the problems (with the field name)
+in a notice and in the browser console, and shows the demo instead. The rules are in
+[src/config/schema.ts](src/config/schema.ts).
+
 ## Running it
 
 ```

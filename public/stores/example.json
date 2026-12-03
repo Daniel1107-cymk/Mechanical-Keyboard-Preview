@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "brand": {
+    "name": "Acme Keys",
+    "accent": "#c8553d",
+    "title": "Build your Acme keyboard",
+    "showWelcome": true,
+    "allowedHosts": ["https://shop.example.com"]
+  },
+  "products": [
+    {
+      "id": "starter",
+      "name": "Acme Starter TKL",
+      "layout": "tkl",
+      "switches": ["red", "brown"],
+      "keycapSets": ["classic", "olive"],
+      "caseColors": [
+        { "name": "Chalk", "hex": "#d9d6cf" },
+        { "name": "Graphite", "hex": "#3b3d42" },
+        { "name": "Navy", "hex": "#27324a" }
+      ],
+      "allowCustomCaseColor": false,
+      "defaults": { "switch": "red", "caps": "classic", "case": "#3b3d42" },
+      "buy": {
+        "urlTemplate": "https://shop.example.com/products/{product}?switch={switch}&caps={caps}&case={case}",
+        "openIn": "top"
+      }
+    },
+    {
+      "id": "pro",
+      "name": "Acme Pro TKL",
+      "layout": "tkl",
+      "tiltDeg": 3,
+      "caseFinish": { "metalness": 0.7, "roughness": 0.25 },
+      "switches": [
+        "brown",
+        "blue",
+        {
+          "id": "acme-lube",
+          "name": "Acme Lubed Linear",
+          "type": "linear",
+          "stemColor": "#e8b04a",
+          "topHousingColor": "#1f2024",
+          "bottomHousingColor": "#1f2024",
+          "actuationForce": 48,
+          "soundPack": "acme-lube",
+          "description": "Factory-lubed linear switch, tuned in-house for a smooth, deep sound."
+        }
+      ],
+      "keycapSets": [
+        "midnight",
+        {
+          "id": "acme-orange",
+          "name": "Acme Orange",
+          "colors": {
+            "alpha": { "cap": "#2b2b2e", "legend": "#f2f0ea" },
+            "mod": { "cap": "#1c1c1f", "legend": "#c9c7c0" },
+            "accent": { "cap": "#e8672a", "legend": "#1c1c1f" }
+          }
+        }
+      ],
+      "defaults": { "switch": "acme-lube", "caps": "acme-orange", "case": "#27324a" },
+      "partText": {
+        "plate": {
+          "name": "Brass plate",
+          "tagline": "The weighty heart of the Pro.",
+          "description": "The Pro uses a CNC-milled brass plate, which adds weight and a crisp, bright sound.",
+          "materials": ["Brass"]
+        }
+      },
+      "buy": {
+        "urlTemplate": "https://shop.example.com/products/{product}?build={build}",
+        "openIn": "blank"
+      }
+    },
+    {
+      "id": "compact",
+      "name": "Acme Compact 65% (ISO)",
+      "layout": "65",
+      "isoEnter": true,
+      "switches": ["brown", "cream"],
+      "keycapSets": ["sakura", "classic"],
+      "defaults": { "switch": "cream", "caps": "sakura", "case": "#8e9c85" }
+    }
+  ]
+}

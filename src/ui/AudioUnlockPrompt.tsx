@@ -8,7 +8,7 @@ export function AudioUnlockPrompt() {
   const [touch] = useState(isTouchDevice)
   if (unlocked) return null
   return (
-    <p className="pointer-events-none rounded-full bg-stone-900 px-4 py-2 text-xs font-medium text-white shadow-lg">
+    <p className="pointer-events-none rounded-full bg-accent px-4 py-2 text-xs font-medium text-accent-fg shadow-lg">
       {touch ? 'Tap anywhere to turn on sound' : 'Press any key or click to turn on sound'}
     </p>
   )
