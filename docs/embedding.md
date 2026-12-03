@@ -71,6 +71,13 @@ Placeholders (each value is URL-encoded): `{product}`, `{switch}`, `{caps}`, `{c
 `openIn` is `"top"` (take the whole tab to the product page when embedded) or `"blank"` (a new tab).
 The `kbp:buy` message is sent first, so the store's page can add to a cart before the shopper leaves.
 
+## Trying it: the demo shop page
+
+`/demo-shop.html` is a fake product page with the viewer embedded and a panel listing every message it
+receives. Open it on the viewer's own address, or serve that one file from another port or site and add
+`?viewer=<viewer address>`. The example store lists `http://localhost:5173` and `http://localhost:5199`
+in `allowedHosts` for this; remove them from a store's real file.
+
 ## 5. Headers on the viewer's host
 
 To stop other sites from framing the viewer, serve it with
