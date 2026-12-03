@@ -130,7 +130,7 @@ export function Editor() {
   const errors = result.ok ? [] : result.errors
 
   return (
-    <div className="flex h-full flex-col bg-[#f4f2ee] text-stone-900">
+    <div className="flex min-h-full flex-col bg-[#f4f2ee] text-stone-900 lg:h-full">
       <header className="flex flex-wrap items-center gap-2 border-b border-stone-900/10 bg-white/70 px-4 py-2.5">
         <h1 className="mr-auto text-base font-semibold">Store editor</h1>
         {message && <span role="status" className="text-xs text-stone-600">{message}</span>}
@@ -166,8 +166,8 @@ export function Editor() {
         </Button>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,34rem)_1fr]">
-        <div className="min-h-0 overflow-y-auto p-4">
+      <div className="grid flex-1 grid-cols-1 lg:min-h-0 lg:grid-cols-[minmax(0,34rem)_1fr]">
+        <div className="p-4 lg:min-h-0 lg:overflow-y-auto">
           <div role="tablist" className="mb-3 flex gap-1 rounded-lg bg-stone-900/5 p-0.5 text-xs">
             {(['form', 'json'] as const).map((t) => (
               <button
@@ -267,7 +267,7 @@ export function Editor() {
             ref={frame}
             title="Live preview"
             src={`${import.meta.env.BASE_URL}?preview=1&embed=1`}
-            className="min-h-0 w-full flex-1 border-0"
+            className="min-h-[26rem] w-full flex-1 border-0 lg:min-h-0"
           />
           <div className="max-h-48 overflow-y-auto border-t border-stone-900/10 bg-white/70 px-4 py-3" aria-live="polite">
             {result.ok ? (
