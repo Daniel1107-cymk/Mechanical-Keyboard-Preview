@@ -47,8 +47,9 @@ Every message is an object with `source: "keyboard-preview"` and a `type`. Check
 | `kbp:build-changed` | The shopper changed keyboard, switch, keycaps or case colour | `build` |
 | `kbp:buy` | The shopper pressed "Buy this build" | `url`, `build` |
 
-`build` is `{ product, switch, caps, case, params }`, where `params` is the same build as a query
-string (`product=pro&switch=brown&caps=classic&case=27324a`).
+`build` is `{ product, switch, caps, case, parts, params }`. `parts` holds the chosen version of each
+part the keyboard offers (`{ plate: "brass", pcb: "black" }`, empty if none), and `params` is the
+same build as a query string (`product=pro&switch=brown&caps=classic&case=27324a&plate=brass`).
 
 ```js
 window.addEventListener('message', (e) => {
@@ -67,7 +68,8 @@ A keyboard shows the button when it has a `buy` setting:
 ```
 
 Placeholders (each value is URL-encoded): `{product}`, `{switch}`, `{caps}`, `{case}` (no `#`) and
-`{build}` (`switch.caps.case` in one piece). The address must be a full `https://` (or `http://`) link.
+`{build}` (`switch.caps.case` in one piece), and `{plate}`, `{plateFoam}`, `{bottomFoam}`, `{pcb}`,
+`{finish}` (the chosen version's id, or empty when the keyboard offers none). The address must be a full `https://` (or `http://`) link.
 `openIn` is `"top"` (take the whole tab to the product page when embedded) or `"blank"` (a new tab).
 The `kbp:buy` message is sent first, so the store's page can add to a cart before the shopper leaves.
 

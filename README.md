@@ -26,6 +26,17 @@ file. With no extra parameters the built-in demo ([src/config/demo.json](src/con
 `/editor.html` is a form-based editor with a live preview that checks the settings as you type and
 downloads the file. [docs/store-setup.md](docs/store-setup.md) is the checklist for onboarding a store.
 
+### The store's own switches, parts and wording
+
+A settings file can have a `library` that the store defines once and every keyboard reuses:
+`switches` (name, type, colours, `actuationForce`, `bottomOutForce`, `maker`, `soundPack` or
+`soundUrl`), `keycapSets`, and `partChoices` for `plate`, `plateFoam`, `bottomFoam`, `pcb` and
+`caseFinish` (each version has a name, description, optional colour, `metalness`, `roughness`,
+`pitch`). A keyboard lists the ids it offers (`switches`, `partChoices`) and may preselect with
+`defaults.parts`. `partText` (store-wide, and per keyboard) rewrites the part cards. Shoppers' part
+picks go in links (`plate=`, `plateFoam=`, `bottomFoam=`, `pcb=`, `finish=`), host messages and Buy
+placeholders. The editor's **Library** tab covers all of it; `public/stores/example.json` shows it.
+
 ### Branding, Buy button and embedding
 
 `brand` sets the store's name, logo, accent colour, page title and whether the intro card shows;
@@ -69,7 +80,9 @@ No server, database or environment variables are needed.
 
 Until recordings are added, each switch plays placeholder sounds generated in code.
 To use real recordings, put them in `public/sounds/<pack>/` with a `manifest.json`.
-`<pack>` is the switch's `soundPack` in `src/data/switches.ts` (`red`, `brown`, `blue`, `cream`).
+`<pack>` is the switch's `soundPack` in `src/data/switches.ts` (`red`, `brown`, `blue`, `cream`). A
+store-made switch can point at any folder with `soundUrl` (a full address) or `soundPack`; the
+editor's Library tab can check a folder and make its `manifest.json`.
 
 ```
 public/sounds/brown/
