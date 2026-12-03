@@ -281,8 +281,13 @@ export function Editor() {
           <div className="flex items-center gap-2 px-4 py-2 text-xs text-stone-600">
             <span className="font-medium text-stone-800">Live preview</span>
             {!previewReady && <span>Loading…</span>}
-            {previewReady && !result.ok && <span className="text-amber-800">Showing the last settings that worked</span>}
           </div>
+          {previewReady && !result.ok && (
+            <div role="alert" className="mx-4 mb-2 rounded-lg bg-amber-100 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-300">
+              <strong>The preview is paused.</strong> Your latest changes aren't shown because of {errors.length} problem
+              {errors.length === 1 ? '' : 's'} below. First: {errors[0]}
+            </div>
+          )}
           <iframe
             ref={frame}
             title="Live preview"
