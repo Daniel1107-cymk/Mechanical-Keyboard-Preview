@@ -45,6 +45,16 @@
 
       var log = document.getElementById('events')
       var first = true
+
+      // Nothing after a few seconds usually means this page's address is not in the store's allowedHosts.
+      setTimeout(function () {
+        if (!first) return
+        log.textContent =
+          'Nothing received yet. The viewer only sends messages to the addresses listed in the store file\'s ' +
+          'brand.allowedHosts. This page is at ' + location.origin + '. Add exactly that (scheme, host and port, ' +
+          'no path) to allowedHosts in public/stores/example.json, then reload. Opening this file from disk ' +
+          '(file://) never works; use the dev server address.'
+      }, 4000)
       window.addEventListener('message', function (e) {
         // Only trust the viewer's own address and its message format.
         if (e.origin !== origin || !e.data || e.data.source !== 'keyboard-preview') return
