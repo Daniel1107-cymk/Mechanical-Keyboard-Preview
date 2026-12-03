@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { useCurrentSwitch } from '../config/hooks'
+import { CUSTOM_PART_LABELS } from '../data/partChoices'
 import { useBuildStore } from '../store/useBuildStore'
 import { BuyButton } from './BuyButton'
 import { CaseColorPicker } from './CaseColorPicker'
 import { KeycapPicker } from './KeycapPicker'
+import { PartChoicePicker, useChoosableParts } from './PartChoicePicker'
 import { ProductPicker } from './ProductPicker'
 import { ShareBuildButton } from './ShareBuildButton'
 import { SoundControls, SoundSourceNote } from './SoundControls'
@@ -26,6 +28,7 @@ export function Customizer() {
   const [open, setOpen] = useState(startsOpen)
   const sw = useCurrentSwitch()
   const hasSeveralProducts = useBuildStore((s) => s.products.length > 1)
+  const choosableParts = useChoosableParts()
 
   return (
     <aside className="w-full rounded-2xl bg-white/75 p-3 shadow-sm ring-1 ring-stone-900/5 backdrop-blur sm:w-72 sm:p-4">
@@ -73,7 +76,10 @@ export function Customizer() {
 
         <Section title="Switch">
           <SwitchPicker />
-          <p className="mt-2 text-xs leading-relaxed text-stone-600">{sw.description}</p>
+          <p className="mt-2 text-xs leading-relaxed text-stone-600">
+            {sw.maker && <span className="font-medium text-stone-700">{sw.maker}. </span>}
+            {sw.description}
+          </p>
         </Section>
 
         <Section title="Keycaps">
@@ -83,6 +89,12 @@ export function Customizer() {
         <Section title="Case">
           <CaseColorPicker />
         </Section>
+
+        {choosableParts.map((part) => (
+          <Section key={part} title={CUSTOM_PART_LABELS[part]}>
+            <PartChoicePicker part={part} />
+          </Section>
+        ))}
 
         <div className="mt-4">
           <ShareBuildButton />

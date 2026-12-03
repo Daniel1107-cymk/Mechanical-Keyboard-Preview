@@ -10,6 +10,15 @@ import { KEYCAP_SETS, type KeycapSet } from '../data/keycapSets'
 import { LAYOUT_IDS, getLayout, isLayoutId, type LayoutId } from '../data/layouts/presets'
 import type { KeyDef, KeyRole } from '../data/layouts/types'
 import { PARTS, type PartInfo } from '../data/parts'
+import { PLACEHOLDER } from './placeholders'
+import {
+  CUSTOM_PART_IDS,
+  CUSTOM_PART_LABELS,
+  type CustomPartId,
+  type PartChoice,
+  type PartChoiceLists,
+  type PartSelection,
+} from '../data/partChoices'
 import { SWITCHES, type SwitchDef, type SwitchType } from '../data/switches'
 import { computeDimensions, type Dimensions } from '../scene/dimensions'
 import type { PartId } from '../store/useBuildStore'
@@ -23,6 +32,8 @@ export interface BuildChoice {
   switchId: string
   keycapSetId: string
   caseColor: string
+  /** The chosen version of each part the keyboard offers several versions of. */
+  parts: PartSelection
 }
 
 export interface BrandSettings {
@@ -61,6 +72,8 @@ export interface ResolvedProduct {
   allowCustomCaseColor: boolean
   switches: SwitchDef[]
   keycapSets: KeycapSet[]
+  /** Versions of the plate, foams, PCB and case finish the store offers on this keyboard. */
+  partChoices: PartChoiceLists
   defaults: BuildChoice
   buy?: BuySettings
   /** Text for the part info cards, with the store's wording merged over the defaults. */
@@ -79,12 +92,13 @@ export type ParseResult = { ok: true; store: ResolvedStore } | { ok: false; erro
 
 const MAX_PRODUCTS = 50
 const MAX_CHOICES = 24
+const MAX_LIBRARY = 100
 const ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,31}$/i
 const HEX_PATTERN = /^#[0-9a-f]{6}$/i
 const SWITCH_TYPES: SwitchType[] = ['linear', 'tactile', 'clicky']
 const KEY_ROLES: KeyRole[] = ['alpha', 'mod', 'accent']
 const PART_IDS = Object.keys(PARTS) as PartId[]
-const PLACEHOLDERS = /\{(product|switch|caps|case|build)\}/g
+const PLACEHOLDERS = PLACEHOLDER
 
 type Rec = Record<string, unknown>
 type Report = (path: string, message: string) => void
@@ -237,70 +251,255 @@ function parseSounds(v: unknown, report: Report): { baseUrl?: string } {
   return { baseUrl }
 }
 
-function parseSwitches(v: unknown, path: string, report: Report): SwitchDef[] {
+/** A folder address for recordings: a full web address or a path on this site, ending with a slash. */
+function soundFolder(v: unknown, path: string, report: Report): string | undefined {
+  let s = text(v, path, report, { max: 500 })
+  if (s === undefined) return undefined
+  if (!s.startsWith('/') && !isHttpUrl(s)) {
+    report(path, `"${s}" should start with / or https://`)
+    return undefined
+  }
+  if (!s.endsWith('/')) s += '/'
+  return s
+}
+
+/** A store-made switch, written out in full. */
+function parseSwitchObject(r: Rec, p: string, report: Report): SwitchDef | null {
+  const switchId = id(r.id, `${p}.id`, report, { required: true })
+  const type = r.type
+  if (!SWITCH_TYPES.includes(type as SwitchType)) report(`${p}.type`, `should be one of ${SWITCH_TYPES.join(', ')}`)
+  const stem = hex(r.stemColor, `${p}.stemColor`, report, { required: true })
+  const top = hex(r.topHousingColor, `${p}.topHousingColor`, report) ?? '#2b2b2e'
+  const bottom = hex(r.bottomHousingColor, `${p}.bottomHousingColor`, report) ?? top
+  const name = text(r.name, `${p}.name`, report, { required: true, max: 60 })
+  const actuationForce = num(r.actuationForce, `${p}.actuationForce`, report, 20, 120, 50)
+  const bottomOutForce =
+    r.bottomOutForce === undefined ? undefined : num(r.bottomOutForce, `${p}.bottomOutForce`, report, 20, 200, actuationForce)
+  if (bottomOutForce !== undefined && bottomOutForce < actuationForce) {
+    report(`${p}.bottomOutForce`, `(${bottomOutForce} g) should not be lighter than the actuation force (${actuationForce} g)`)
+  }
+  const maker = text(r.maker, `${p}.maker`, report, { max: 60 })
+  const soundUrl = soundFolder(r.soundUrl, `${p}.soundUrl`, report)
+  const soundPack = id(r.soundPack, `${p}.soundPack`, report)
+  const description = text(r.description, `${p}.description`, report, { max: 400 }) ?? ''
+  if (!switchId || !name || !stem || !SWITCH_TYPES.includes(type as SwitchType)) return null
+  return {
+    id: switchId,
+    name,
+    type: type as SwitchType,
+    stemColor: stem,
+    topHousingColor: top,
+    bottomHousingColor: bottom,
+    actuationForce,
+    ...(bottomOutForce !== undefined && bottomOutForce >= actuationForce ? { bottomOutForce } : {}),
+    ...(maker ? { maker } : {}),
+    soundPack: soundPack ?? switchId,
+    ...(soundUrl ? { soundUrl } : {}),
+    description,
+  }
+}
+
+/** A store-made keycap set, written out in full. */
+function parseKeycapSetObject(r: Rec, p: string, report: Report): KeycapSet | null {
+  const setId = id(r.id, `${p}.id`, report, { required: true })
+  const name = text(r.name, `${p}.name`, report, { required: true, max: 40 })
+  const colors = rec(r.colors, `${p}.colors`, report)
+  if (!setId || !name || !colors) return null
+  const parsed = {} as KeycapSet['colors']
+  let valid = true
+  for (const role of KEY_ROLES) {
+    const c = rec(colors[role], `${p}.colors.${role}`, report)
+    const cap = c && hex(c.cap, `${p}.colors.${role}.cap`, report, { required: true })
+    const legend = c && hex(c.legend, `${p}.colors.${role}.legend`, report, { required: true })
+    if (cap && legend) parsed[role] = { cap, legend }
+    else valid = false
+  }
+  return valid ? { id: setId, name, colors: parsed } : null
+}
+
+/** A store-made version of a part (a brass plate, a black PCB, ...). */
+function parsePartChoiceObject(r: Rec, p: string, part: CustomPartId, report: Report): PartChoice | null {
+  const choiceId = id(r.id, `${p}.id`, report, { required: true })
+  const name = text(r.name, `${p}.name`, report, { required: true, max: 60 })
+  const description = text(r.description, `${p}.description`, report, { max: 1200 }) ?? ''
+  const soundFeel = text(r.soundFeel, `${p}.soundFeel`, report, { max: 600 })
+  let materials: string[] | undefined
+  if (r.materials !== undefined) {
+    if (Array.isArray(r.materials) && r.materials.every((m) => typeof m === 'string' && m.trim())) {
+      materials = (r.materials as string[]).map((m) => m.trim())
+    } else report(`${p}.materials`, 'should be a list of text')
+  }
+  const color = hex(r.color, `${p}.color`, report)
+  if (part === 'caseFinish' && r.color !== undefined) {
+    report(`${p}.color`, 'is not used for the case finish: the case colour has its own picker')
+  }
+  // Only metal-like parts have a shine setting; foam and the circuit board only change colour.
+  const shiny = part === 'plate' || part === 'caseFinish'
+  const metalness = r.metalness === undefined ? undefined : num(r.metalness, `${p}.metalness`, report, 0, 1, 0)
+  const roughness = r.roughness === undefined ? undefined : num(r.roughness, `${p}.roughness`, report, 0, 1, 0.5)
+  if (!shiny && (r.metalness !== undefined || r.roughness !== undefined)) {
+    report(p, `${CUSTOM_PART_LABELS[part]} choices only take a colour, not metalness or roughness`)
+  }
+  const pitch = num(r.pitch, `${p}.pitch`, report, 0.8, 1.2, 1)
+  if (!choiceId || !name) return null
+  return {
+    id: choiceId,
+    name,
+    description,
+    ...(materials ? { materials } : {}),
+    ...(soundFeel ? { soundFeel } : {}),
+    ...(color && part !== 'caseFinish' ? { color } : {}),
+    ...(metalness !== undefined && shiny ? { metalness } : {}),
+    ...(roughness !== undefined && shiny ? { roughness } : {}),
+    pitch,
+  }
+}
+
+/** The store's shared definitions: switches, keycap sets and part versions that keyboards pick from. */
+interface Library {
+  switches: SwitchDef[]
+  keycapSets: KeycapSet[]
+  partChoices: PartChoiceLists
+}
+
+const EMPTY_LIBRARY: Library = { switches: [], keycapSets: [], partChoices: {} }
+
+function parseLibrary(v: unknown, report: Report): Library {
+  const r = rec(v, 'library', report, true)
+  if (!r) return EMPTY_LIBRARY
+
+  const objects = (value: unknown, path: string) => {
+    if (value === undefined) return []
+    if (!Array.isArray(value)) {
+      report(path, 'should be a list (in square brackets)')
+      return []
+    }
+    if (value.length > MAX_LIBRARY) report(path, `has ${value.length} entries, the limit is ${MAX_LIBRARY}`)
+    return value.slice(0, MAX_LIBRARY)
+  }
+
+  const switches: SwitchDef[] = []
+  objects(r.switches, 'library.switches').forEach((entry, i) => {
+    const p = `library.switches[${i}]`
+    const o = rec(entry, p, report)
+    const sw = o && parseSwitchObject(o, p, report)
+    if (!sw) return
+    if (SWITCHES.some((b) => b.id === sw.id)) report(`${p}.id`, `"${sw.id}" is the id of a built-in switch; choose another`)
+    else switches.push(sw)
+  })
+
+  const keycapSets: KeycapSet[] = []
+  objects(r.keycapSets, 'library.keycapSets').forEach((entry, i) => {
+    const p = `library.keycapSets[${i}]`
+    const o = rec(entry, p, report)
+    const set = o && parseKeycapSetObject(o, p, report)
+    if (!set) return
+    if (KEYCAP_SETS.some((b) => b.id === set.id)) report(`${p}.id`, `"${set.id}" is the id of a built-in keycap set; choose another`)
+    else keycapSets.push(set)
+  })
+
+  const partChoices: PartChoiceLists = {}
+  const pc = rec(r.partChoices, 'library.partChoices', report, true)
+  if (pc) {
+    for (const [key, value] of Object.entries(pc)) {
+      if (!CUSTOM_PART_IDS.includes(key as CustomPartId)) {
+        report(`library.partChoices.${key}`, `is not a part with choices. Parts: ${CUSTOM_PART_IDS.join(', ')}`)
+        continue
+      }
+      const part = key as CustomPartId
+      const parsed: PartChoice[] = []
+      objects(value, `library.partChoices.${key}`).forEach((entry, i) => {
+        const p = `library.partChoices.${key}[${i}]`
+        const o = rec(entry, p, report)
+        const choice = o && parsePartChoiceObject(o, p, part, report)
+        if (choice) parsed.push(choice)
+      })
+      partChoices[part] = parsed
+    }
+  }
+
+  return {
+    switches: unique(switches, 'library.switches', report),
+    keycapSets: unique(keycapSets, 'library.keycapSets', report),
+    partChoices: Object.fromEntries(
+      Object.entries(partChoices).map(([k, list]) => [k, unique(list!, `library.partChoices.${k}`, report)]),
+    ) as PartChoiceLists,
+  }
+}
+
+function parseSwitches(v: unknown, path: string, report: Report, library: Library): SwitchDef[] {
   const entries = list(v, path, report, MAX_CHOICES) ?? SWITCHES.slice()
   const out: SwitchDef[] = []
   entries.forEach((entry, i) => {
     const p = `${path}[${i}]`
     if (typeof entry === 'string') {
-      const builtin = SWITCHES.find((s) => s.id === entry)
-      if (builtin) out.push(builtin)
-      else report(p, `"${entry}" is not a built-in switch. Built-in: ${SWITCHES.map((s) => s.id).join(', ')}`)
+      const found = library.switches.find((s) => s.id === entry) ?? SWITCHES.find((s) => s.id === entry)
+      if (found) out.push(found)
+      else {
+        const known = [...library.switches, ...SWITCHES].map((s) => s.id)
+        report(p, `"${entry}" is not a switch in the library or a built-in. Available: ${known.join(', ')}`)
+      }
       return
     }
     const r = rec(entry, p, report)
-    if (!r) return
-    const switchId = id(r.id, `${p}.id`, report, { required: true })
-    const type = r.type
-    if (!SWITCH_TYPES.includes(type as SwitchType)) report(`${p}.type`, `should be one of ${SWITCH_TYPES.join(', ')}`)
-    const stem = hex(r.stemColor, `${p}.stemColor`, report, { required: true })
-    const top = hex(r.topHousingColor, `${p}.topHousingColor`, report) ?? '#2b2b2e'
-    const bottom = hex(r.bottomHousingColor, `${p}.bottomHousingColor`, report) ?? top
-    const name = text(r.name, `${p}.name`, report, { required: true, max: 60 })
-    if (!switchId || !name || !stem || !SWITCH_TYPES.includes(type as SwitchType)) return
-    out.push({
-      id: switchId,
-      name,
-      type: type as SwitchType,
-      stemColor: stem,
-      topHousingColor: top,
-      bottomHousingColor: bottom,
-      actuationForce: num(r.actuationForce, `${p}.actuationForce`, report, 20, 120, 50),
-      soundPack: id(r.soundPack, `${p}.soundPack`, report) ?? switchId,
-      description: text(r.description, `${p}.description`, report, { max: 400 }) ?? '',
-    })
+    const sw = r && parseSwitchObject(r, p, report)
+    if (sw) out.push(sw)
   })
   return out
 }
 
-function parseKeycapSets(v: unknown, path: string, report: Report): KeycapSet[] {
+function parseKeycapSets(v: unknown, path: string, report: Report, library: Library): KeycapSet[] {
   const entries = list(v, path, report, MAX_CHOICES) ?? KEYCAP_SETS.slice()
   const out: KeycapSet[] = []
   entries.forEach((entry, i) => {
     const p = `${path}[${i}]`
     if (typeof entry === 'string') {
-      const builtin = KEYCAP_SETS.find((s) => s.id === entry)
-      if (builtin) out.push(builtin)
-      else report(p, `"${entry}" is not a built-in keycap set. Built-in: ${KEYCAP_SETS.map((s) => s.id).join(', ')}`)
+      const found = library.keycapSets.find((s) => s.id === entry) ?? KEYCAP_SETS.find((s) => s.id === entry)
+      if (found) out.push(found)
+      else {
+        const known = [...library.keycapSets, ...KEYCAP_SETS].map((s) => s.id)
+        report(p, `"${entry}" is not a keycap set in the library or a built-in. Available: ${known.join(', ')}`)
+      }
       return
     }
     const r = rec(entry, p, report)
-    if (!r) return
-    const setId = id(r.id, `${p}.id`, report, { required: true })
-    const name = text(r.name, `${p}.name`, report, { required: true, max: 40 })
-    const colors = rec(r.colors, `${p}.colors`, report)
-    if (!setId || !name || !colors) return
-    const parsed = {} as KeycapSet['colors']
-    let valid = true
-    for (const role of KEY_ROLES) {
-      const c = rec(colors[role], `${p}.colors.${role}`, report)
-      const cap = c && hex(c.cap, `${p}.colors.${role}.cap`, report, { required: true })
-      const legend = c && hex(c.legend, `${p}.colors.${role}.legend`, report, { required: true })
-      if (cap && legend) parsed[role] = { cap, legend }
-      else valid = false
-    }
-    if (valid) out.push({ id: setId, name, colors: parsed })
+    const set = r && parseKeycapSetObject(r, p, report)
+    if (set) out.push(set)
   })
+  return out
+}
+
+/** The versions of each part a keyboard offers: ids from the library, or full definitions written in place. */
+function parseProductPartChoices(v: unknown, path: string, report: Report, library: Library): PartChoiceLists {
+  const r = rec(v, path, report, true)
+  if (!r) return {}
+  const out: PartChoiceLists = {}
+  for (const [key, value] of Object.entries(r)) {
+    if (!CUSTOM_PART_IDS.includes(key as CustomPartId)) {
+      report(`${path}.${key}`, `is not a part with choices. Parts: ${CUSTOM_PART_IDS.join(', ')}`)
+      continue
+    }
+    const part = key as CustomPartId
+    const entries = list(value, `${path}.${key}`, report, MAX_CHOICES)
+    if (!entries) continue
+    const chosen: PartChoice[] = []
+    entries.forEach((entry, i) => {
+      const p = `${path}.${key}[${i}]`
+      if (typeof entry === 'string') {
+        const found = library.partChoices[part]?.find((c) => c.id === entry)
+        if (found) chosen.push(found)
+        else {
+          const known = (library.partChoices[part] ?? []).map((c) => c.id)
+          report(p, `"${entry}" is not in library.partChoices.${part}${known.length ? `. Available: ${known.join(', ')}` : ' (nothing is defined there yet)'}`)
+        }
+        return
+      }
+      const o = rec(entry, p, report)
+      const choice = o && parsePartChoiceObject(o, p, part, report)
+      if (choice) chosen.push(choice)
+    })
+    if (chosen.length > 0) out[part] = unique(chosen, `${path}.${key}`, report)
+  }
   return out
 }
 
@@ -327,9 +526,17 @@ function parseBuy(v: unknown, path: string, report: Report): BuySettings | undef
   return urlTemplate ? { urlTemplate, openIn: openIn === 'top' ? 'top' : 'blank' } : undefined
 }
 
-/** The default part text with the store's wording merged over it. */
-function parseParts(v: unknown, path: string, report: Report): Record<PartId, PartInfo> {
-  const parts = Object.fromEntries(PART_IDS.map((p) => [p, { ...PARTS[p] }])) as Record<PartId, PartInfo>
+/** The part text (the store-wide wording if there is any, else the default) with this wording merged over it. */
+function parseParts(
+  v: unknown,
+  path: string,
+  report: Report,
+  base: Record<PartId, PartInfo> = PARTS,
+): Record<PartId, PartInfo> {
+  const parts = Object.fromEntries(PART_IDS.map((p) => [p, { ...base[p], materials: [...base[p].materials] }])) as Record<
+    PartId,
+    PartInfo
+  >
   const r = rec(v, path, report, true)
   if (!r) return parts
   for (const [key, value] of Object.entries(r)) {
@@ -376,7 +583,13 @@ function dimensionsFor(layout: KeyDef[]): Dimensions {
   return dims
 }
 
-function parseProduct(v: unknown, path: string, report: Report): ResolvedProduct | null {
+function parseProduct(
+  v: unknown,
+  path: string,
+  report: Report,
+  library: Library,
+  storeParts: Record<PartId, PartInfo>,
+): ResolvedProduct | null {
   const r = rec(v, path, report)
   if (!r) return null
 
@@ -386,8 +599,13 @@ function parseProduct(v: unknown, path: string, report: Report): ResolvedProduct
   if (!isLayoutId(layoutId)) report(`${path}.layout`, `should be one of ${LAYOUT_IDS.join(', ')}`)
   const isoEnter = bool(r.isoEnter, `${path}.isoEnter`, report, false)
 
-  const switches = unique(parseSwitches(r.switches, `${path}.switches`, report), `${path}.switches`, report)
-  const keycapSets = unique(parseKeycapSets(r.keycapSets, `${path}.keycapSets`, report), `${path}.keycapSets`, report)
+  const switches = unique(parseSwitches(r.switches, `${path}.switches`, report, library), `${path}.switches`, report)
+  const keycapSets = unique(
+    parseKeycapSets(r.keycapSets, `${path}.keycapSets`, report, library),
+    `${path}.keycapSets`,
+    report,
+  )
+  const partChoices = parseProductPartChoices(r.partChoices, `${path}.partChoices`, report, library)
   const caseColors = parseCaseColors(r.caseColors, `${path}.caseColors`, report)
   const allowCustom = bool(r.allowCustomCaseColor, `${path}.allowCustomCaseColor`, report, true)
   if (!switches.length || !keycapSets.length || !caseColors.length) {
@@ -417,6 +635,27 @@ function parseProduct(v: unknown, path: string, report: Report): ResolvedProduct
     report(`${path}.defaults.case`, `${defaultCase} is not one of this product's case colours`)
   }
 
+  // The starting version of each part the keyboard offers: the store's pick, else the first.
+  const dp = rec(d.parts, `${path}.defaults.parts`, report, true) ?? {}
+  for (const key of Object.keys(dp)) {
+    if (!CUSTOM_PART_IDS.includes(key as CustomPartId)) {
+      report(`${path}.defaults.parts.${key}`, `is not a part with choices. Parts: ${CUSTOM_PART_IDS.join(', ')}`)
+    }
+  }
+  const defaultParts: PartSelection = {}
+  for (const part of CUSTOM_PART_IDS) {
+    const offered = partChoices[part]
+    if (!offered) {
+      if (dp[part] !== undefined) report(`${path}.defaults.parts.${part}`, `is set but this keyboard offers no ${CUSTOM_PART_LABELS[part].toLowerCase()} choices`)
+      continue
+    }
+    const wanted = text(dp[part], `${path}.defaults.parts.${part}`, report)
+    if (wanted !== undefined && !offered.some((c) => c.id === wanted)) {
+      report(`${path}.defaults.parts.${part}`, `"${wanted}" is not offered here. Choose one of: ${offered.map((c) => c.id).join(', ')}`)
+    }
+    defaultParts[part] = wanted !== undefined && offered.some((c) => c.id === wanted) ? wanted : offered[0].id
+  }
+
   const tiltDeg = num(r.tiltDeg, `${path}.tiltDeg`, report, 0, 15, 6)
   const finish = rec(r.caseFinish, `${path}.caseFinish`, report, true) ?? {}
   const caseFinish = {
@@ -424,7 +663,7 @@ function parseProduct(v: unknown, path: string, report: Report): ResolvedProduct
     roughness: num(finish.roughness, `${path}.caseFinish.roughness`, report, 0, 1, 0.45),
   }
   const buy = parseBuy(r.buy, `${path}.buy`, report)
-  const parts = parseParts(r.partText, `${path}.partText`, report)
+  const parts = parseParts(r.partText, `${path}.partText`, report, storeParts)
 
   if (!productId || !name || !isLayoutId(layoutId) || !switches.length || !keycapSets.length || !caseColors.length) {
     return null
@@ -444,7 +683,8 @@ function parseProduct(v: unknown, path: string, report: Report): ResolvedProduct
     allowCustomCaseColor: allowCustom,
     switches,
     keycapSets,
-    defaults: { switchId, keycapSetId, caseColor: defaultCase ?? caseColors[0].hex },
+    partChoices,
+    defaults: { switchId, keycapSetId, caseColor: defaultCase ?? caseColors[0].hex, parts: defaultParts },
     buy,
     parts,
   }
@@ -461,12 +701,14 @@ export function parseStore(raw: unknown): ParseResult {
 
   const brand = parseBrand(root.brand, report)
   const sounds = parseSounds(root.sounds, report)
+  const library = parseLibrary(root.library, report)
+  const storeParts = parseParts(root.partText, 'partText', report)
 
   const productList = list(root.products, 'products', report, MAX_PRODUCTS)
   if (root.products === undefined) report('products', 'is required: list at least one keyboard')
   const products: ResolvedProduct[] = []
   productList?.forEach((entry, i) => {
-    const product = parseProduct(entry, `products[${i}]`, report)
+    const product = parseProduct(entry, `products[${i}]`, report, library, storeParts)
     if (product) products.push(product)
   })
   const seen = new Set<string>()

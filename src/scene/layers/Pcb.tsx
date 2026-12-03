@@ -1,15 +1,24 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { useProduct } from '../../config/hooks'
+import { usePartChoice, useProduct } from '../../config/hooks'
 import type { KeyDef } from '../../data/layouts/types'
+import { PART_LOOK_DEFAULTS } from '../../data/partChoices'
 import { STACK, U, type Dimensions } from '../dimensions'
 
-const BOARD_COLOR = '#14321f'
-const TRACE_COLOR = '#2c6b44'
+const DEFAULT_BOARD = PART_LOOK_DEFAULTS.pcb.color
+const DEFAULT_TRACE = '#2c6b44'
 const PAD_COLOR = '#d6b25e'
 
+/** Traces are a little lighter than the board (or darker, on a light board), so they show on any colour. */
+function traceFor(board: string): string {
+  if (board === DEFAULT_BOARD) return DEFAULT_TRACE
+  const c = new THREE.Color(board)
+  const { l } = c.getHSL({ h: 0, s: 0, l: 0 })
+  return `#${c.offsetHSL(0, 0, l > 0.6 ? -0.12 : 0.1).getHexString()}`
+}
+
 /** Draws the PCB's top face: traces, switch footprints and diode pads. */
-function drawPcbTexture(LAYOUT: KeyDef[], dims: Dimensions): THREE.CanvasTexture {
+function drawPcbTexture(LAYOUT: KeyDef[], dims: Dimensions, boardColor: string): THREE.CanvasTexture {
   const { keyArea: KEY_AREA, plateSize: PLATE_SIZE, keyCenter } = dims
   const pxPerMm = 6
   const canvas = document.createElement('canvas')
@@ -23,11 +32,11 @@ function drawPcbTexture(LAYOUT: KeyDef[], dims: Dimensions): THREE.CanvasTexture
     (z + PLATE_SIZE.depth / 2) * pxPerMm,
   ]
 
-  ctx.fillStyle = BOARD_COLOR
+  ctx.fillStyle = boardColor
   ctx.fillRect(0, 0, canvas.width, canvas.height)
 
   // Row and column traces of the key matrix.
-  ctx.strokeStyle = TRACE_COLOR
+  ctx.strokeStyle = traceFor(boardColor)
   ctx.lineWidth = 0.5 * pxPerMm
   ctx.lineCap = 'round'
   const rows = [...new Set(LAYOUT.map((k) => k.y))]
@@ -86,7 +95,8 @@ function drawPcbTexture(LAYOUT: KeyDef[], dims: Dimensions): THREE.CanvasTexture
 /** Printed circuit board: reads which switch is pressed and sends it to the computer. */
 export function Pcb() {
   const { layout, dims } = useProduct()
-  const texture = useMemo(() => drawPcbTexture(layout, dims), [layout, dims])
+  const BOARD_COLOR = usePartChoice('pcb')?.color ?? DEFAULT_BOARD
+  const texture = useMemo(() => drawPcbTexture(layout, dims, BOARD_COLOR), [layout, dims, BOARD_COLOR])
   useEffect(() => () => texture.dispose(), [texture])
   const { width, depth } = dims.plateSize
   const h = STACK.pcb.h

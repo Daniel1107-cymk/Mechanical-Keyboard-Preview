@@ -3,9 +3,11 @@
 
 import type { SwitchDef } from './switches'
 
-/** Spring rate, grams per mm of travel. */
+/** Spring rate, grams per mm of travel, when the switch doesn't say how heavy it gets at the bottom. */
 const SPRING_RATE = 8
 const ACTUATION_MM = 2
+/** Where the stem starts to hit the housing. */
+const BOTTOM_MM = 3.75
 
 const smoothstep = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
@@ -14,8 +16,14 @@ const smoothstep = (a: number, b: number, x: number) => {
 
 /** Force in grams needed to hold the switch down `mm` millimetres. */
 export function forceAt(sw: SwitchDef, mm: number): number {
+  // A heavier or lighter bottom-out force means a stiffer or softer spring; otherwise the usual rate.
+  const rate =
+    sw.bottomOutForce === undefined
+      ? SPRING_RATE
+      : Math.max(0, (sw.bottomOutForce - sw.actuationForce) / (BOTTOM_MM - ACTUATION_MM))
+
   // Spring: passes through the switch's actuation force at the actuation point.
-  let force = sw.actuationForce + SPRING_RATE * (mm - ACTUATION_MM)
+  let force = sw.actuationForce + rate * (mm - ACTUATION_MM)
 
   if (sw.type === 'tactile') {
     // A rounded bump just before actuation.
@@ -28,7 +36,7 @@ export function forceAt(sw: SwitchDef, mm: number): number {
   }
 
   // Bottoming out: the stem hits the housing, so force climbs steeply in the last fraction of a mm.
-  if (mm > 3.75) force += ((mm - 3.75) / 0.25) ** 2 * 45
+  if (mm > BOTTOM_MM) force += ((mm - BOTTOM_MM) / 0.25) ** 2 * 45
 
   return Math.max(0, force)
 }

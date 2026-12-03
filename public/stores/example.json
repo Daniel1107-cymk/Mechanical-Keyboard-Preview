@@ -7,6 +7,106 @@
     "showWelcome": true,
     "allowedHosts": ["https://shop.example.com", "http://localhost:5173", "http://localhost:5199"]
   },
+  "library": {
+    "switches": [
+      {
+        "id": "acme-lube",
+        "name": "Acme Lubed Linear",
+        "maker": "Acme",
+        "type": "linear",
+        "stemColor": "#e8b04a",
+        "topHousingColor": "#1f2024",
+        "bottomHousingColor": "#1f2024",
+        "actuationForce": 48,
+        "bottomOutForce": 62,
+        "soundPack": "acme-lube",
+        "description": "Factory-lubed linear switch, tuned in-house for a smooth, deep sound."
+      },
+      {
+        "id": "acme-snap",
+        "name": "Acme Snap Tactile",
+        "maker": "Acme",
+        "type": "tactile",
+        "stemColor": "#6fb6a8",
+        "topHousingColor": "#efe9dc",
+        "bottomHousingColor": "#2b2b2e",
+        "actuationForce": 62,
+        "bottomOutForce": 78,
+        "soundPack": "acme-snap",
+        "description": "A sharp, early tactile bump with a firm return, made for fast typists."
+      }
+    ],
+    "keycapSets": [
+      {
+        "id": "acme-orange",
+        "name": "Acme Orange",
+        "colors": {
+          "alpha": { "cap": "#2b2b2e", "legend": "#f2f0ea" },
+          "mod": { "cap": "#1c1c1f", "legend": "#c9c7c0" },
+          "accent": { "cap": "#e8672a", "legend": "#1c1c1f" }
+        }
+      }
+    ],
+    "partChoices": {
+      "plate": [
+        {
+          "id": "brass",
+          "name": "Brass",
+          "color": "#c9a55c",
+          "metalness": 0.95,
+          "roughness": 0.3,
+          "pitch": 1.06,
+          "description": "A CNC-milled brass plate: heavy, firm and bright-sounding.",
+          "materials": ["Brass"],
+          "soundFeel": "Crisp and bright, with a slightly higher pitch."
+        },
+        {
+          "id": "aluminium",
+          "name": "Aluminium",
+          "color": "#b9bcc2",
+          "metalness": 0.9,
+          "roughness": 0.32,
+          "pitch": 1,
+          "description": "Anodised aluminium: a balanced, slightly softer feel than brass.",
+          "materials": ["Aluminium"]
+        },
+        {
+          "id": "polycarbonate",
+          "name": "Polycarbonate",
+          "color": "#d7dbe0",
+          "metalness": 0.1,
+          "roughness": 0.15,
+          "pitch": 0.94,
+          "description": "A flexible plate that gives a soft, bouncy feel and a deeper, muted sound.",
+          "materials": ["Polycarbonate"],
+          "soundFeel": "Deeper and softer, with less ring."
+        }
+      ],
+      "pcb": [
+        { "id": "green", "name": "Green", "color": "#14321f", "description": "The classic green board." },
+        { "id": "black", "name": "Matte black", "color": "#15161a", "description": "A black board with a sleek, modern look." }
+      ],
+      "caseFinish": [
+        {
+          "id": "anodised",
+          "name": "Anodised",
+          "metalness": 0.75,
+          "roughness": 0.25,
+          "description": "A smooth, slightly shiny anodised finish."
+        },
+        {
+          "id": "bead-blasted",
+          "name": "Bead-blasted",
+          "metalness": 0.45,
+          "roughness": 0.6,
+          "description": "A fine matte texture that hides fingerprints."
+        }
+      ]
+    }
+  },
+  "partText": {
+    "plate": { "tagline": "The weighty heart of an Acme board." }
+  },
   "products": [
     {
       "id": "starter",
@@ -31,45 +131,21 @@
       "name": "Acme Pro TKL",
       "layout": "tkl",
       "tiltDeg": 3,
-      "caseFinish": { "metalness": 0.7, "roughness": 0.25 },
-      "switches": [
-        "brown",
-        "blue",
-        {
-          "id": "acme-lube",
-          "name": "Acme Lubed Linear",
-          "type": "linear",
-          "stemColor": "#e8b04a",
-          "topHousingColor": "#1f2024",
-          "bottomHousingColor": "#1f2024",
-          "actuationForce": 48,
-          "soundPack": "acme-lube",
-          "description": "Factory-lubed linear switch, tuned in-house for a smooth, deep sound."
-        }
-      ],
-      "keycapSets": [
-        "midnight",
-        {
-          "id": "acme-orange",
-          "name": "Acme Orange",
-          "colors": {
-            "alpha": { "cap": "#2b2b2e", "legend": "#f2f0ea" },
-            "mod": { "cap": "#1c1c1f", "legend": "#c9c7c0" },
-            "accent": { "cap": "#e8672a", "legend": "#1c1c1f" }
-          }
-        }
-      ],
-      "defaults": { "switch": "acme-lube", "caps": "acme-orange", "case": "#27324a" },
-      "partText": {
-        "plate": {
-          "name": "Brass plate",
-          "tagline": "The weighty heart of the Pro.",
-          "description": "The Pro uses a CNC-milled brass plate, which adds weight and a crisp, bright sound.",
-          "materials": ["Brass"]
-        }
+      "switches": ["brown", "blue", "acme-lube", "acme-snap"],
+      "keycapSets": ["midnight", "acme-orange"],
+      "partChoices": {
+        "plate": ["brass", "aluminium", "polycarbonate"],
+        "pcb": ["green", "black"],
+        "caseFinish": ["anodised", "bead-blasted"]
+      },
+      "defaults": {
+        "switch": "acme-lube",
+        "caps": "acme-orange",
+        "case": "#27324a",
+        "parts": { "plate": "brass" }
       },
       "buy": {
-        "urlTemplate": "https://shop.example.com/products/{product}?build={build}",
+        "urlTemplate": "https://shop.example.com/products/{product}?build={build}&plate={plate}&pcb={pcb}&finish={finish}",
         "openIn": "blank"
       }
     },
@@ -78,8 +154,9 @@
       "name": "Acme Compact 65% (ISO)",
       "layout": "65",
       "isoEnter": true,
-      "switches": ["brown", "cream"],
+      "switches": ["brown", "cream", "acme-snap"],
       "keycapSets": ["sakura", "classic"],
+      "partChoices": { "plate": ["aluminium", "polycarbonate"] },
       "defaults": { "switch": "cream", "caps": "sakura", "case": "#8e9c85" }
     }
   ]

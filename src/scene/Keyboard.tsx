@@ -37,6 +37,7 @@ function buildLayers({ dims }: ResolvedProduct): LayerDef[] {
           depth={dims.caseInner.depth - 1}
           thickness={STACK.bottomFoam.h}
           color="#55565c"
+          part="bottomFoam"
         />
       ),
     },
@@ -51,6 +52,7 @@ function buildLayers({ dims }: ResolvedProduct): LayerDef[] {
           depth={dims.plateSize.depth}
           thickness={STACK.plateFoam.h}
           color="#eeeae2"
+          part="plateFoam"
           switchHoles
         />
       ),

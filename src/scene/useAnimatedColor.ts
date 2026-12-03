@@ -36,6 +36,12 @@ export function useAnimatedColor(color: THREE.Color, target: string) {
 export function useAnimatedMaterial(color: string, params: THREE.MeshStandardMaterialParameters) {
   const [material] = useState(() => new THREE.MeshStandardMaterial({ ...params, color }))
   useEffect(() => () => material.dispose(), [material])
+  // The finish can change after the material is made (a store's choice of case finish).
+  const { metalness, roughness } = params
+  useEffect(() => {
+    if (metalness !== undefined) material.metalness = metalness
+    if (roughness !== undefined) material.roughness = roughness
+  }, [material, metalness, roughness])
   useAnimatedColor(material.color, color)
   return material
 }

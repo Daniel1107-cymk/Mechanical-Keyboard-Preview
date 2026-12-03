@@ -19,9 +19,12 @@ const getDecoder = () => (decoder ??= new OfflineAudioContext(1, 1, 48000))
 /** Where sound packs are found unless a store sets its own location. */
 const DEFAULT_BASE_URL = `${import.meta.env.BASE_URL}sounds/`
 
-/** Load recordings from <baseUrl>/<pack>/. Returns null when the pack has no manifest. */
-async function loadRecordedPack(baseUrl: string, packId: string): Promise<SoundPack | null> {
-  const base = `${baseUrl}${packId}/`
+/** Where a switch's recordings are: its own folder address if it has one, else <baseUrl>/<pack>/. */
+export const soundFolderFor = (baseUrl: string, sw: Pick<SwitchDef, 'soundPack' | 'soundUrl'>) =>
+  sw.soundUrl ?? `${baseUrl}${sw.soundPack}/`
+
+/** Load recordings from a folder with a manifest.json. Returns null when there is no manifest. */
+async function loadRecordedPack(base: string): Promise<SoundPack | null> {
   let manifest: SoundManifest
   try {
     const res = await fetch(`${base}manifest.json`)
@@ -51,7 +54,7 @@ async function loadRecordedPack(baseUrl: string, packId: string): Promise<SoundP
       manifest[g]?.down?.length ? { down: await decode(manifest[g]!.down), up: await decode(manifest[g]!.up) } : normal
     return { normal, stab: await group('stab'), space: await group('space') }
   } catch (err) {
-    console.warn(`[sound] Could not load pack "${packId}", using placeholder sounds.`, err)
+    console.warn(`[sound] Could not load the sounds in ${base}, using placeholder sounds.`, err)
     return null
   }
 }
@@ -65,6 +68,8 @@ class SoundEngine {
   private lastIndex = new Map<string, number>()
   private volume = 0.8
   private muted = false
+  /** Pitch multiplier from the chosen part versions (a brass plate rings higher). */
+  private pitch = 1
 
   private status: SoundStatus = { unlocked: false, source: 'loading' }
   private listeners = new Set<() => void>()
@@ -103,11 +108,15 @@ class SoundEngine {
   async setSwitch(sw: SwitchDef) {
     const request = ++this.packRequest
     this.setStatus({ source: 'loading' })
-    const recorded = await loadRecordedPack(this.baseUrl, sw.soundPack)
+    const recorded = await loadRecordedPack(soundFolderFor(this.baseUrl, sw))
     if (request !== this.packRequest) return // a newer switch was picked meanwhile
     this.pack = recorded ?? createPlaceholderPack(sw)
     this.lastIndex.clear()
     this.setStatus({ source: recorded ? 'recorded' : 'placeholder' })
+  }
+
+  setPitch(pitch: number) {
+    this.pitch = pitch
   }
 
   setVolume(volume: number) {
@@ -142,7 +151,7 @@ class SoundEngine {
 
     const source = ctx.createBufferSource()
     source.buffer = clips[index]
-    source.playbackRate.value = 1 + (Math.random() * 2 - 1) * PITCH_JITTER
+    source.playbackRate.value = this.pitch * (1 + (Math.random() * 2 - 1) * PITCH_JITTER)
 
     const gain = ctx.createGain()
     gain.gain.value = 1 + (Math.random() * 2 - 1) * GAIN_JITTER

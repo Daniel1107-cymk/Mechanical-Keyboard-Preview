@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { useProduct } from '../../config/hooks'
+import { usePartChoice, useProduct } from '../../config/hooks'
 import { useBuildStore } from '../../store/useBuildStore'
 import { CASE_RADIUS, STACK } from '../dimensions'
 import { extrudeFlat, roundedRectPath } from '../geometry/shapes'
@@ -29,7 +29,11 @@ export function CaseBottom() {
     [walls, floor],
   )
 
-  const material = useAnimatedMaterial(caseColor, caseFinish)
+  const choice = usePartChoice('caseFinish')
+  const material = useAnimatedMaterial(caseColor, {
+    metalness: choice?.metalness ?? caseFinish.metalness,
+    roughness: choice?.roughness ?? caseFinish.roughness,
+  })
 
   return (
     <group>

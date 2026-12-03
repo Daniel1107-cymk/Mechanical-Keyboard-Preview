@@ -62,7 +62,8 @@ export function SoundSourceNote() {
       {source === 'recorded' && 'Recorded sounds'}
       {source === 'placeholder' && (
         <>
-          Placeholder sounds. Add recordings to <code className="text-stone-500">public/sounds/{sw.soundPack}/</code>
+          Placeholder sounds. Add recordings to{' '}
+          <code className="text-stone-500">{sw.soundUrl ?? `public/sounds/${sw.soundPack}/`}</code>
         </>
       )}
     </p>

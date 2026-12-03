@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { useProduct } from '../../config/hooks'
+import { usePartChoice, useProduct } from '../../config/hooks'
 import { useBuildStore } from '../../store/useBuildStore'
 import { CASE_RADIUS, STACK } from '../dimensions'
 import { extrudeFlat, roundedRectPath } from '../geometry/shapes'
@@ -35,7 +35,11 @@ export function CaseTop() {
   useEffect(() => () => geometry.dispose(), [geometry])
 
   // Its own material (not shared with the bottom) so each half can fade separately in the exploded view.
-  const material = useAnimatedMaterial(caseColor, caseFinish)
+  const choice = usePartChoice('caseFinish')
+  const material = useAnimatedMaterial(caseColor, {
+    metalness: choice?.metalness ?? caseFinish.metalness,
+    roughness: choice?.roughness ?? caseFinish.roughness,
+  })
 
   return <mesh geometry={geometry} material={material} castShadow receiveShadow />
 }

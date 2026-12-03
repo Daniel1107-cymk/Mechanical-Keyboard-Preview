@@ -72,7 +72,7 @@ export function ProductForm({ product, edit, onRemove, onDuplicate }: Props) {
     return buildBuyUrl(
       { urlTemplate: t, openIn: 'blank' },
       String(product.id ?? 'product'),
-      { switchId: switchIds[0] ?? 'brown', keycapSetId: capIds[0] ?? 'classic', caseColor: caseOptions[0]?.hex ?? '#d9d6cf' },
+      { switchId: switchIds[0] ?? 'brown', keycapSetId: capIds[0] ?? 'classic', caseColor: caseOptions[0]?.hex ?? '#d9d6cf', parts: {} },
     )
   }, [product.buy?.urlTemplate, product.id, switchIds, capIds, caseOptions])
 

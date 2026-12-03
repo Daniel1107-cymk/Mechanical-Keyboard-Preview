@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { DEMO_STORE } from '../config/loadStore'
-import type { BrandSettings, ResolvedProduct, ResolvedStore } from '../config/schema'
+import type { BrandSettings, BuildChoice, ResolvedProduct, ResolvedStore } from '../config/schema'
+import type { CustomPartId, PartSelection } from '../data/partChoices'
 import { reconcileBuild, readSelectionFromUrl } from './buildUrl'
 
 /** Above this explode amount, the keyboard counts as "apart": parts are clickable and labelled. */
@@ -27,6 +28,8 @@ interface BuildState {
   switchId: string
   caseColor: string
   keycapSetId: string
+  /** The chosen version of each part the keyboard offers several versions of. */
+  parts: PartSelection
 
   /** 0 = assembled, 1 = fully exploded. */
   explode: number
@@ -54,6 +57,7 @@ interface BuildState {
   setSwitch: (id: string) => void
   setCaseColor: (color: string) => void
   setKeycapSet: (id: string) => void
+  setPartChoice: (part: CustomPartId, choiceId: string) => void
   setExplode: (value: number) => void
   selectPart: (part: PartId | null) => void
   hoverPart: (part: PartId | null) => void
@@ -65,6 +69,14 @@ interface BuildState {
   setCutawayOpen: (open: boolean) => void
   setSceneReady: () => void
 }
+
+/** The build as a plain object, for links, buy addresses and messages to the host page. */
+export const currentBuild = (s: Pick<BuildState, 'switchId' | 'keycapSetId' | 'caseColor' | 'parts'>): BuildChoice => ({
+  switchId: s.switchId,
+  keycapSetId: s.keycapSetId,
+  caseColor: s.caseColor,
+  parts: s.parts,
+})
 
 /** The parts of the state that come from a store's settings and the page link. */
 function stateForStore(store: ResolvedStore) {
@@ -110,7 +122,7 @@ export const useBuildStore = create<BuildState>((set) => ({
         soundsBaseUrl: store.sounds.baseUrl,
         products: store.products,
         product,
-        ...reconcileBuild(product, { switchId: s.switchId, keycapSetId: s.keycapSetId, caseColor: s.caseColor }),
+        ...reconcileBuild(product, currentBuild(s)),
         selectedPart: null,
         hoveredPart: null,
         pressedKeys: new Set(),
@@ -123,7 +135,7 @@ export const useBuildStore = create<BuildState>((set) => ({
       if (!product || product === s.product) return s
       return {
         product,
-        ...reconcileBuild(product, { switchId: s.switchId, keycapSetId: s.keycapSetId, caseColor: s.caseColor }),
+        ...reconcileBuild(product, currentBuild(s)),
         selectedPart: null,
         hoveredPart: null,
         pressedKeys: new Set(),
@@ -133,6 +145,8 @@ export const useBuildStore = create<BuildState>((set) => ({
   setSwitch: (switchId) => set({ switchId }),
   setCaseColor: (caseColor) => set({ caseColor }),
   setKeycapSet: (keycapSetId) => set({ keycapSetId }),
+  setPartChoice: (part, choiceId) =>
+    set((s) => (s.product.partChoices[part]?.some((c) => c.id === choiceId) ? { parts: { ...s.parts, [part]: choiceId } } : s)),
   setExplode: (value) => {
     const explode = Math.min(1, Math.max(0, value))
     // Parts can only be picked while the keyboard is apart.

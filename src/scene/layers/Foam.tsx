@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { useProduct } from '../../config/hooks'
+import { usePartChoice, useProduct } from '../../config/hooks'
 import { SWITCH_CUTOUT } from '../dimensions'
 import { extrudeFlat, roundedRectPath, squareHole } from '../geometry/shapes'
 
@@ -8,14 +8,18 @@ interface FoamProps {
   width: number
   depth: number
   thickness: number
+  /** The colour when the store offers no choice of foam. */
   color: string
+  /** Which part this is, so the store's chosen version can change its colour. */
+  part: 'plateFoam' | 'bottomFoam'
   /** Cut a hole for every switch (plate foam). */
   switchHoles?: boolean
 }
 
 /** Sound-dampening foam sheet. */
-export function Foam({ width, depth, thickness, color, switchHoles = false }: FoamProps) {
+export function Foam({ width, depth, thickness, color, part, switchHoles = false }: FoamProps) {
   const { layout, dims } = useProduct()
+  const shown = usePartChoice(part)?.color ?? color
 
   const geometry = useMemo(() => {
     const shape = roundedRectPath(new THREE.Shape(), width, depth, 1.5)
@@ -31,7 +35,7 @@ export function Foam({ width, depth, thickness, color, switchHoles = false }: Fo
 
   return (
     <mesh geometry={geometry} receiveShadow castShadow>
-      <meshStandardMaterial color={color} roughness={1} metalness={0} />
+      <meshStandardMaterial color={shown} roughness={1} metalness={0} />
     </mesh>
   )
 }

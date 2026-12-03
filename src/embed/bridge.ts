@@ -5,8 +5,9 @@
 // so a page on any other site receives nothing. Message shapes are documented in docs/embedding.md.
 
 import { useEffect } from 'react'
+import type { BuildChoice } from '../config/schema'
 import { buildToUrlParams } from '../store/buildUrl'
-import { useBuildStore } from '../store/useBuildStore'
+import { currentBuild as storeBuild, useBuildStore } from '../store/useBuildStore'
 
 /** Marks every message as coming from this viewer, so hosts can ignore unrelated ones. */
 const SOURCE = 'keyboard-preview'
@@ -38,16 +39,22 @@ export function postToHost(type: HostMessageType, payload: Record<string, unknow
   for (const host of hosts) window.parent.postMessage({ source: SOURCE, type, ...payload }, host)
 }
 
+/** A build in the form the host page receives. `parts` lists the chosen version of each part the keyboard offers. */
+export function hostBuild(productId: string, build: BuildChoice) {
+  return {
+    product: productId,
+    switch: build.switchId,
+    caps: build.keycapSetId,
+    case: build.caseColor,
+    parts: build.parts,
+    params: buildToUrlParams(productId, build),
+  }
+}
+
 /** The current build in the form the host page receives. */
 export function currentBuild() {
   const s = useBuildStore.getState()
-  return {
-    product: s.product.id,
-    switch: s.switchId,
-    caps: s.keycapSetId,
-    case: s.caseColor,
-    params: buildToUrlParams(s.product.id, { switchId: s.switchId, keycapSetId: s.keycapSetId, caseColor: s.caseColor }),
-  }
+  return hostBuild(s.product.id, storeBuild(s))
 }
 
 /** Tells the embedding page when the viewer is ready and whenever the shopper changes the build. */
@@ -61,7 +68,8 @@ export function useEmbedBridge() {
         now.product !== prev.product ||
         now.switchId !== prev.switchId ||
         now.keycapSetId !== prev.keycapSetId ||
-        now.caseColor !== prev.caseColor
+        now.caseColor !== prev.caseColor ||
+        now.parts !== prev.parts
       ) {
         postToHost('kbp:build-changed', { build: currentBuild() })
       }

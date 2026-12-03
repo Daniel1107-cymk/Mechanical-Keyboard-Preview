@@ -1,11 +1,13 @@
 import { useProduct } from '../config/hooks'
+import { CUSTOM_PART_CARDS, CUSTOM_PART_IDS } from '../data/partChoices'
 import { EXPLODED_THRESHOLD, useBuildStore } from '../store/useBuildStore'
 import { SwitchCloseUpButton } from './SwitchCloseUpButton'
 
 /** Details about the selected part, or a hint on how to pick one. */
 export function PartInfoCard() {
-  const { parts } = useProduct()
+  const { parts, partChoices } = useProduct()
   const selectedPart = useBuildStore((s) => s.selectedPart)
+  const chosen = useBuildStore((s) => s.parts)
   const apart = useBuildStore((s) => s.explode > EXPLODED_THRESHOLD)
   const selectPart = useBuildStore((s) => s.selectPart)
 
@@ -19,7 +21,17 @@ export function PartInfoCard() {
     )
   }
 
-  const part = parts[selectedPart]
+  // If the store offers versions of this part, the chosen version's wording replaces the general text.
+  const customId = CUSTOM_PART_IDS.find((id) => CUSTOM_PART_CARDS[id].includes(selectedPart))
+  const offered = customId ? partChoices[customId] : undefined
+  const choice = customId && offered ? (offered.find((c) => c.id === chosen[customId]) ?? offered[0]) : undefined
+  const base = parts[selectedPart]
+  const part = {
+    ...base,
+    description: choice?.description || base.description,
+    materials: choice?.materials ?? base.materials,
+    soundFeel: choice?.soundFeel ?? base.soundFeel,
+  }
   return (
     <article
       aria-live="polite"
@@ -29,6 +41,11 @@ export function PartInfoCard() {
         <div>
           <h2 className="text-base font-semibold text-stone-900">{part.name}</h2>
           <p className="mt-0.5 text-sm text-stone-500">{part.tagline}</p>
+          {choice && (
+            <p className="mt-1.5 text-xs font-medium text-stone-700">
+              Your choice: <span className="rounded-md bg-stone-900/5 px-1.5 py-0.5">{choice.name}</span>
+            </p>
+          )}
         </div>
         <button
           type="button"
@@ -44,7 +61,9 @@ export function PartInfoCard() {
 
       <p className="mt-3 text-sm leading-relaxed text-stone-700">{part.description}</p>
 
-      <h3 className="mt-4 text-xs font-medium uppercase tracking-wide text-stone-500">Common materials</h3>
+      <h3 className="mt-4 text-xs font-medium uppercase tracking-wide text-stone-500">
+        {choice?.materials ? 'Materials' : 'Common materials'}
+      </h3>
       <ul className="mt-1.5 flex flex-wrap gap-1.5">
         {part.materials.map((m) => (
           <li key={m} className="rounded-md bg-stone-900/5 px-2 py-1 text-xs text-stone-700">

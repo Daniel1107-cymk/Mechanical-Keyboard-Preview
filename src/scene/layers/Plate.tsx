@@ -1,12 +1,14 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { useProduct } from '../../config/hooks'
+import { usePartChoice, useProduct } from '../../config/hooks'
+import { PART_LOOK_DEFAULTS } from '../../data/partChoices'
 import { STACK, SWITCH_CUTOUT } from '../dimensions'
 import { extrudeFlat, roundedRectPath, squareHole } from '../geometry/shapes'
 
 /** Metal plate that holds every switch in place. */
 export function Plate() {
   const { layout, dims } = useProduct()
+  const look = { ...PART_LOOK_DEFAULTS.plate, ...usePartChoice('plate') }
 
   const geometry = useMemo(() => {
     const shape = roundedRectPath(new THREE.Shape(), dims.plateSize.width, dims.plateSize.depth, 2)
@@ -20,7 +22,7 @@ export function Plate() {
 
   return (
     <mesh geometry={geometry} castShadow receiveShadow>
-      <meshStandardMaterial color="#b9bcc2" metalness={0.9} roughness={0.32} />
+      <meshStandardMaterial color={look.color} metalness={look.metalness} roughness={look.roughness} />
     </mesh>
   )
 }
