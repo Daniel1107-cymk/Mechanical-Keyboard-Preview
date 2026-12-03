@@ -1,5 +1,6 @@
 import type { SwitchDef } from '../data/switches'
 import { createPlaceholderPack } from './placeholderSounds'
+import { DEFAULT_SOUNDS_URL, soundFolderFor } from './soundFolder'
 import type { KeyPhase, SoundGroup, SoundManifest, SoundPack } from './types'
 
 export interface SoundStatus {
@@ -16,12 +17,7 @@ const GAIN_JITTER = 0.1
 let decoder: OfflineAudioContext | null = null
 const getDecoder = () => (decoder ??= new OfflineAudioContext(1, 1, 48000))
 
-/** Where sound packs are found unless a store sets its own location. */
-const DEFAULT_BASE_URL = `${import.meta.env.BASE_URL}sounds/`
-
-/** Where a switch's recordings are: its own folder address if it has one, else <baseUrl>/<pack>/. */
-export const soundFolderFor = (baseUrl: string, sw: Pick<SwitchDef, 'soundPack' | 'soundUrl'>) =>
-  sw.soundUrl ?? `${baseUrl}${sw.soundPack}/`
+const DEFAULT_BASE_URL = DEFAULT_SOUNDS_URL
 
 /** Load recordings from a folder with a manifest.json. Returns null when there is no manifest. */
 async function loadRecordedPack(base: string): Promise<SoundPack | null> {

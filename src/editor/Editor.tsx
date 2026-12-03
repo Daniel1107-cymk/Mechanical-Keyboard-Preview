@@ -4,7 +4,9 @@ import { parseStore } from '../config/schema'
 import { BrandForm } from './BrandForm'
 import { ProductForm } from './ProductForm'
 import { clearDraft, loadDraft, newStore, saveDraft, type Raw } from './draft'
-import { Button, inputClass } from './fields'
+import { Button, Section, inputClass } from './fields'
+import { LibraryForm } from './LibraryForm'
+import { PartTextForm, tidyPartText } from './PartTextForm'
 
 const PREVIEW_DELAY_MS = 400
 
@@ -14,7 +16,7 @@ const fileNameFor = (raw: Raw) =>
 
 export function Editor() {
   const [raw, setRaw] = useState<Raw>(() => loadDraft() ?? newStore())
-  const [tab, setTab] = useState<'form' | 'json'>('form')
+  const [tab, setTab] = useState<'form' | 'library' | 'json'>('form')
   const [selected, setSelected] = useState(0)
   const [jsonText, setJsonText] = useState('')
   const [jsonError, setJsonError] = useState<string | null>(null)
@@ -169,7 +171,7 @@ export function Editor() {
       <div className="grid flex-1 grid-cols-1 lg:min-h-0 lg:grid-cols-[minmax(0,34rem)_1fr]">
         <div className="p-4 lg:min-h-0 lg:overflow-y-auto">
           <div role="tablist" className="mb-3 flex gap-1 rounded-lg bg-stone-900/5 p-0.5 text-xs">
-            {(['form', 'json'] as const).map((t) => (
+            {(['form', 'library', 'json'] as const).map((t) => (
               <button
                 key={t}
                 role="tab"
@@ -177,14 +179,31 @@ export function Editor() {
                 onClick={() => setTab(t)}
                 className="flex-1 rounded-md px-3 py-1.5 font-medium text-stone-600 aria-selected:bg-white aria-selected:text-stone-900 aria-selected:shadow-sm"
               >
-                {t === 'form' ? 'Form' : 'JSON (everything)'}
+                {t === 'form' ? 'Keyboards' : t === 'library' ? 'Library' : 'JSON'}
               </button>
             ))}
           </div>
 
-          {tab === 'form' ? (
+          {tab === 'library' ? (
+            <LibraryForm raw={raw} edit={edit} />
+          ) : tab === 'form' ? (
             <div className="space-y-4">
               <BrandForm raw={raw} edit={edit} />
+              <Section
+                title="Part descriptions"
+                hint="Your own wording for the part cards, for every keyboard. Empty fields keep the usual text. A keyboard can change them again."
+              >
+                <PartTextForm
+                  value={raw.partText}
+                  edit={(fn) =>
+                    edit((d) => {
+                      d.partText ??= {}
+                      fn(d.partText)
+                      tidyPartText(d)
+                    })
+                  }
+                />
+              </Section>
 
               <div>
                 <div className="mb-2 flex flex-wrap items-center gap-1.5">
@@ -205,6 +224,8 @@ export function Editor() {
                   <ProductForm
                     key={index}
                     product={products[index]}
+                    library={raw.library}
+                    storePartText={raw.partText}
                     edit={(fn) => edit((d) => fn(d.products[index]))}
                     onDuplicate={() => {
                       edit((d) => {
@@ -232,8 +253,7 @@ export function Editor() {
           ) : (
             <div>
               <p className="mb-2 text-xs text-stone-600">
-                The whole settings file. Use this for store-made switches and keycap sets, and custom part wording. Valid
-                changes apply as you type.
+                The whole settings file, for anything the other tabs don't cover. Valid changes apply as you type.
               </p>
               <textarea
                 aria-label="Settings JSON"
