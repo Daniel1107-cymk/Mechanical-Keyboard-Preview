@@ -4,6 +4,12 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: {
+    // Let ngrok tunnels reach the dev server (Vite blocks unknown hosts by default). The leading dot
+    // allows any subdomain, so a new random tunnel name works without editing this again.
+    // `vite preview` uses the same list unless preview.allowedHosts is set.
+    allowedHosts: ['.ngrok-free.dev', '.ngrok-free.app', '.ngrok.app', '.ngrok.io'],
+  },
   build: {
     // The library file (React, three.js and its add-ons) is ~1.4 MB, ~390 KB compressed. That's
     // expected for a 3D site, and it stays cached between deploys, so only warn if it grows past this.

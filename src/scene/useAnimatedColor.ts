@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { prefersReducedMotion } from '../lib/device'
 
 /** How quickly colours blend to a new choice (higher is faster). */
 const SPEED = 9
@@ -15,7 +16,7 @@ export function useAnimatedColor(color: THREE.Color, target: string) {
 
   useEffect(() => {
     goal.set(target)
-    if (!settled.current) {
+    if (!settled.current || prefersReducedMotion()) {
       color.copy(goal)
       settled.current = true
     }

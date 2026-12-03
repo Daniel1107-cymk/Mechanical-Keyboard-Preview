@@ -27,3 +27,14 @@ body {
 canvas {
   touch-action: none;
 }
+
+/* Shoppers who asked their system for less motion get no interface transitions either. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
