@@ -24,14 +24,6 @@ export function saveDraft(raw: Raw) {
   }
 }
 
-export function clearDraft() {
-  try {
-    localStorage.removeItem(KEY)
-  } catch {
-    // ignore
-  }
-}
-
 /** A fresh file with one keyboard, ready to edit. */
 export const newStore = (): Raw => ({
   version: 1,
