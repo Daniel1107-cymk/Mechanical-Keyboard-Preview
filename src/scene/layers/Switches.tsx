@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Instance, Instances } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -26,6 +26,8 @@ function createSwitchGeometries() {
   const armA = new THREE.BoxGeometry(4.1, STACK.stem.h, 1.3)
   const armB = new THREE.BoxGeometry(1.3, STACK.stem.h, 4.1)
   const stem = mergeGeometries([armA, armB])!
+  armA.dispose()
+  armB.dispose()
   stem.translate(0, STACK.stem.h / 2, 0)
 
   return { bottom, top, stem }
@@ -39,6 +41,8 @@ export function Switches() {
   const { layout: LAYOUT, dims } = useProduct()
   const keyCenter = dims.keyCenter
   const geo = useMemo(createSwitchGeometries, [])
+  // Free the GPU buffers when the keyboard is rebuilt or the page closes it.
+  useEffect(() => () => Object.values(geo).forEach((g) => g.dispose()), [geo])
   const stems = useRef(new Map<string, THREE.Object3D>()).current
 
   useFrame(() => {

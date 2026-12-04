@@ -144,6 +144,11 @@ function SwitchModel({ mode }: { mode: CutawayMode }) {
     () => new THREE.MeshStandardMaterial({ color: '#e3b35e', metalness: 0.45, roughness: 0.35, emissive: '#22c55e', emissiveIntensity: 0 }),
     [],
   )
+  useEffect(() => () => Object.values(geo).forEach((g) => g.dispose()), [geo])
+  useEffect(
+    () => () => [metal, brass, jacketMat, contactMat].forEach((m) => m.dispose()),
+    [metal, brass, jacketMat, contactMat],
+  )
 
   const stem = useRef<THREE.Group>(null)
   const spring = useRef<THREE.Mesh>(null)
