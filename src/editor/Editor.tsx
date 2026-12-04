@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import demoJson from '../config/demo.json'
 import { parseStore } from '../config/schema'
+import { SiteNav } from '../ui/SiteNav'
 import { BrandForm } from './BrandForm'
 import { ProductForm } from './ProductForm'
 import { clearDraft, loadDraft, newStore, saveDraft, type Raw } from './draft'
@@ -179,6 +180,9 @@ export function Editor() {
 
   return (
     <div className="flex min-h-full flex-col bg-[#f4f2ee] text-stone-900 lg:h-full">
+      <div className="border-b border-stone-900/10 px-4 py-2">
+        <SiteNav current="editor" />
+      </div>
       <header className="flex flex-wrap items-center gap-2 border-b border-stone-900/10 bg-white/70 px-4 py-2.5">
         <h1 className="text-base font-semibold">Showcase editor</h1>
         <span className="mr-auto hidden text-xs text-stone-500 sm:inline">Saved in this browser as you type</span>

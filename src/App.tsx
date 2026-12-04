@@ -10,6 +10,7 @@ import { useUrlSync } from './store/useUrlSync'
 import { AudioUnlockPrompt } from './ui/AudioUnlockPrompt'
 import { ExplodeControls } from './ui/ExplodeControls'
 import { PartInfoCard } from './ui/PartInfoCard'
+import { SiteNav } from './ui/SiteNav'
 import { SwitchCloseUpButton } from './ui/SwitchCloseUpButton'
 import { SwitchCloseUp } from './ui/SwitchCloseUp'
 import { Customizer } from './ui/Customizer'
@@ -60,6 +61,9 @@ export default function App() {
             {/* The editor has its own heading, so its preview skips this one. */}
             {!embedded && (
               <header className="sm:px-2 sm:pt-2">
+                <div className="mb-2 sm:-mx-2">
+                  <SiteNav current="view" />
+                </div>
                 <h1 className="text-xl font-semibold tracking-tight text-stone-800">{brand.name}</h1>
                 <p className="mt-1 hidden text-sm text-stone-500 sm:block">
                   See what's inside a mechanical keyboard, and hear it.

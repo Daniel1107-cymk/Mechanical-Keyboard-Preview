@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ShowcaseSummary } from '../config/summary'
 import { supabase } from '../lib/supabase'
+import { SiteNav } from '../ui/SiteNav'
 
 interface Card {
   slug: string
@@ -54,16 +55,11 @@ export function Gallery() {
 
   return (
     <div className="h-full overflow-y-auto text-stone-900">
-      <header className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-6">
-        <h1 className="w-full text-2xl sm:mr-auto sm:w-auto font-semibold tracking-tight">Keyboard Showcase</h1>
-        <a href="view" className="text-sm text-stone-600 underline">
-          Try the 3D viewer
-        </a>
-        <a href="editor" className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg">
-          Publish yours
-        </a>
+      <header className="mx-auto max-w-5xl px-4 pt-4">
+        <SiteNav current="gallery" />
       </header>
       <main className="mx-auto max-w-5xl px-4 pb-16">
+        <h1 className="mt-8 text-2xl font-semibold tracking-tight">Keyboards from the community</h1>
         <p className="mt-3 max-w-xl text-sm leading-relaxed text-stone-600">
           Mechanical keyboard builds from the community. Open one to take it apart in 3D, change its switches and hear how
           it sounds.
