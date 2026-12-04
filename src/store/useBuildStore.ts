@@ -20,7 +20,6 @@ export type PartId =
 interface BuildState {
   // The store's settings and the keyboard being shown
   brand: BrandSettings
-  soundsBaseUrl?: string
   products: ResolvedProduct[]
   product: ResolvedProduct
 
@@ -83,8 +82,7 @@ function stateForStore(store: ResolvedStore) {
   const { product, build } = readSelectionFromUrl(store.products)
   return {
     brand: store.brand,
-    soundsBaseUrl: store.sounds.baseUrl,
-    products: store.products,
+        products: store.products,
     product,
     ...build,
   }
@@ -119,8 +117,7 @@ export const useBuildStore = create<BuildState>((set) => ({
         old.caseFinish.roughness !== product.caseFinish.roughness
       return {
         brand: store.brand,
-        soundsBaseUrl: store.sounds.baseUrl,
-        products: store.products,
+                products: store.products,
         product,
         ...reconcileBuild(product, currentBuild(s)),
         selectedPart: null,

@@ -2,10 +2,7 @@
   "version": 1,
   "brand": {
     "name": "Acme Keys",
-    "accent": "#c8553d",
-    "title": "Build your Acme keyboard",
-    "showWelcome": true,
-    "allowedHosts": ["https://shop.example.com", "http://localhost:5173", "http://localhost:5199"]
+    "description": "A small collection showing custom switches, plates and finishes."
   },
   "library": {
     "switches": [
@@ -41,9 +38,18 @@
         "id": "acme-orange",
         "name": "Acme Orange",
         "colors": {
-          "alpha": { "cap": "#2b2b2e", "legend": "#f2f0ea" },
-          "mod": { "cap": "#1c1c1f", "legend": "#c9c7c0" },
-          "accent": { "cap": "#e8672a", "legend": "#1c1c1f" }
+          "alpha": {
+            "cap": "#2b2b2e",
+            "legend": "#f2f0ea"
+          },
+          "mod": {
+            "cap": "#1c1c1f",
+            "legend": "#c9c7c0"
+          },
+          "accent": {
+            "cap": "#e8672a",
+            "legend": "#1c1c1f"
+          }
         }
       }
     ],
@@ -57,7 +63,9 @@
           "roughness": 0.3,
           "pitch": 1.06,
           "description": "A CNC-milled brass plate: heavy, firm and bright-sounding.",
-          "materials": ["Brass"],
+          "materials": [
+            "Brass"
+          ],
           "soundFeel": "Crisp and bright, with a slightly higher pitch."
         },
         {
@@ -68,7 +76,9 @@
           "roughness": 0.32,
           "pitch": 1,
           "description": "Anodised aluminium: a balanced, slightly softer feel than brass.",
-          "materials": ["Aluminium"]
+          "materials": [
+            "Aluminium"
+          ]
         },
         {
           "id": "polycarbonate",
@@ -78,13 +88,25 @@
           "roughness": 0.15,
           "pitch": 0.94,
           "description": "A flexible plate that gives a soft, bouncy feel and a deeper, muted sound.",
-          "materials": ["Polycarbonate"],
+          "materials": [
+            "Polycarbonate"
+          ],
           "soundFeel": "Deeper and softer, with less ring."
         }
       ],
       "pcb": [
-        { "id": "green", "name": "Green", "color": "#14321f", "description": "The classic green board." },
-        { "id": "black", "name": "Matte black", "color": "#15161a", "description": "A black board with a sleek, modern look." }
+        {
+          "id": "green",
+          "name": "Green",
+          "color": "#14321f",
+          "description": "The classic green board."
+        },
+        {
+          "id": "black",
+          "name": "Matte black",
+          "color": "#15161a",
+          "description": "A black board with a sleek, modern look."
+        }
       ],
       "caseFinish": [
         {
@@ -105,25 +127,42 @@
     }
   },
   "partText": {
-    "plate": { "tagline": "The weighty heart of an Acme board." }
+    "plate": {
+      "tagline": "The weighty heart of an Acme board."
+    }
   },
   "products": [
     {
       "id": "starter",
       "name": "Acme Starter TKL",
       "layout": "tkl",
-      "switches": ["red", "brown"],
-      "keycapSets": ["classic", "olive"],
+      "switches": [
+        "red",
+        "brown"
+      ],
+      "keycapSets": [
+        "classic",
+        "olive"
+      ],
       "caseColors": [
-        { "name": "Chalk", "hex": "#d9d6cf" },
-        { "name": "Graphite", "hex": "#3b3d42" },
-        { "name": "Navy", "hex": "#27324a" }
+        {
+          "name": "Chalk",
+          "hex": "#d9d6cf"
+        },
+        {
+          "name": "Graphite",
+          "hex": "#3b3d42"
+        },
+        {
+          "name": "Navy",
+          "hex": "#27324a"
+        }
       ],
       "allowCustomCaseColor": false,
-      "defaults": { "switch": "red", "caps": "classic", "case": "#3b3d42" },
-      "buy": {
-        "urlTemplate": "https://shop.example.com/products/{product}?switch={switch}&caps={caps}&case={case}",
-        "openIn": "top"
+      "defaults": {
+        "switch": "red",
+        "caps": "classic",
+        "case": "#3b3d42"
       }
     },
     {
@@ -131,22 +170,38 @@
       "name": "Acme Pro TKL",
       "layout": "tkl",
       "tiltDeg": 3,
-      "switches": ["brown", "blue", "acme-lube", "acme-snap"],
-      "keycapSets": ["midnight", "acme-orange"],
+      "switches": [
+        "brown",
+        "blue",
+        "acme-lube",
+        "acme-snap"
+      ],
+      "keycapSets": [
+        "midnight",
+        "acme-orange"
+      ],
       "partChoices": {
-        "plate": ["brass", "aluminium", "polycarbonate"],
-        "pcb": ["green", "black"],
-        "caseFinish": ["anodised", "bead-blasted"]
+        "plate": [
+          "brass",
+          "aluminium",
+          "polycarbonate"
+        ],
+        "pcb": [
+          "green",
+          "black"
+        ],
+        "caseFinish": [
+          "anodised",
+          "bead-blasted"
+        ]
       },
       "defaults": {
         "switch": "acme-lube",
         "caps": "acme-orange",
         "case": "#27324a",
-        "parts": { "plate": "brass" }
-      },
-      "buy": {
-        "urlTemplate": "https://shop.example.com/products/{product}?build={build}&plate={plate}&pcb={pcb}&finish={finish}",
-        "openIn": "blank"
+        "parts": {
+          "plate": "brass"
+        }
       }
     },
     {
@@ -154,10 +209,26 @@
       "name": "Acme Compact 65% (ISO)",
       "layout": "65",
       "isoEnter": true,
-      "switches": ["brown", "cream", "acme-snap"],
-      "keycapSets": ["sakura", "classic"],
-      "partChoices": { "plate": ["aluminium", "polycarbonate"] },
-      "defaults": { "switch": "cream", "caps": "sakura", "case": "#8e9c85" }
+      "switches": [
+        "brown",
+        "cream",
+        "acme-snap"
+      ],
+      "keycapSets": [
+        "sakura",
+        "classic"
+      ],
+      "partChoices": {
+        "plate": [
+          "aluminium",
+          "polycarbonate"
+        ]
+      },
+      "defaults": {
+        "switch": "cream",
+        "caps": "sakura",
+        "case": "#8e9c85"
+      }
     }
   ]
 }

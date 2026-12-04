@@ -4,7 +4,6 @@ import { SWITCHES } from '../data/switches'
 import { freshId, setOrDelete, updateReferences, type Raw } from './draft'
 import { Button, ColorField, Field, ItemCard, ListField, NumberField, Section, Select, Text, TextArea } from './fields'
 import { PART_STARTERS } from './partStarters'
-import { SoundFolderHelper } from './SoundFolderHelper'
 
 interface Props {
   raw: Raw
@@ -153,13 +152,6 @@ function SwitchesSection({ raw, edit }: Props) {
           <Field label="Description" hint="Shown under the switch picker.">
             <TextArea value={sw.description} onChange={(v) => set(i, 'description', v)} />
           </Field>
-          <SoundFolderHelper
-            soundPack={sw.soundPack}
-            soundUrl={sw.soundUrl}
-            fallbackName={sw.id}
-            baseUrl={typeof raw.sounds?.baseUrl === 'string' ? raw.sounds.baseUrl : undefined}
-            onChange={(key, value) => set(i, key, value)}
-          />
         </ItemCard>
       ))}
       <Button

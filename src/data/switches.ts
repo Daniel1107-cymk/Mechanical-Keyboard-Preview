@@ -13,10 +13,8 @@ export interface SwitchDef {
   bottomOutForce?: number
   /** Who makes it (shown with the description). */
   maker?: string
-  /** Folder under public/sounds/ (or the store's own sound location) that holds this switch's recordings. */
+  /** Folder under public/sounds/ that holds this switch's recordings. */
   soundPack: string
-  /** Full address (or /path) of the folder with this switch's recordings; overrides the pack's usual place. */
-  soundUrl?: string
   description: string
 }
 

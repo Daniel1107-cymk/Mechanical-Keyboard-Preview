@@ -1,7 +1,7 @@
 // Store settings: what a store's config file can contain, how it is checked, and how it becomes the
 // ready-to-render products the rest of the app uses.
 //
-// A config is plain JSON (see docs/store-setup.md and src/config/demo.json). `parseStore` checks every
+// A config is plain JSON (see docs/community.md and src/config/demo.json). `parseStore` checks every
 // field and collects readable messages (with the path of the bad field) instead of throwing, so a
 // mistake in a store's file produces a clear notice rather than a blank page.
 
@@ -10,7 +10,6 @@ import { KEYCAP_SETS, type KeycapSet } from '../data/keycapSets'
 import { LAYOUT_IDS, getLayout, isLayoutId, type LayoutId } from '../data/layouts/presets'
 import type { KeyDef, KeyRole } from '../data/layouts/types'
 import { PARTS, type PartInfo } from '../data/parts'
-import { PLACEHOLDER } from './placeholders'
 import {
   CUSTOM_PART_IDS,
   CUSTOM_PART_LABELS,
@@ -37,23 +36,9 @@ export interface BuildChoice {
 }
 
 export interface BrandSettings {
+  /** The showcase's name, shown as the page heading and the browser tab title. */
   name: string
-  logoUrl?: string
-  /** Accent colour for buttons and highlights. */
-  accent?: string
-  /** Browser tab title. */
-  title?: string
-  showWelcome: boolean
-  /** Show a small "powered by" credit. */
-  poweredBy: boolean
-  /** Origins allowed to embed the viewer and receive its messages (e.g. https://shop.example.com). */
-  allowedHosts: string[]
-}
-
-export interface BuySettings {
-  /** Absolute http(s) URL with {product} {switch} {caps} {case} {build} placeholders. */
-  urlTemplate: string
-  openIn: 'top' | 'blank'
+  description?: string
 }
 
 export interface ResolvedProduct {
@@ -75,14 +60,12 @@ export interface ResolvedProduct {
   /** Versions of the plate, foams, PCB and case finish the store offers on this keyboard. */
   partChoices: PartChoiceLists
   defaults: BuildChoice
-  buy?: BuySettings
   /** Text for the part info cards, with the store's wording merged over the defaults. */
   parts: Record<PartId, PartInfo>
 }
 
 export interface ResolvedStore {
   brand: BrandSettings
-  sounds: { baseUrl?: string }
   products: ResolvedProduct[]
 }
 
@@ -98,7 +81,6 @@ const HEX_PATTERN = /^#[0-9a-f]{6}$/i
 const SWITCH_TYPES: SwitchType[] = ['linear', 'tactile', 'clicky']
 const KEY_ROLES: KeyRole[] = ['alpha', 'mod', 'accent']
 const PART_IDS = Object.keys(PARTS) as PartId[]
-const PLACEHOLDERS = PLACEHOLDER
 
 type Rec = Record<string, unknown>
 type Report = (path: string, message: string) => void
@@ -187,80 +169,14 @@ function list(v: unknown, path: string, report: Report, max: number): unknown[] 
   return v
 }
 
-/** http(s) URL, allowing {placeholders} (they are replaced by a word first so the address can be checked). */
-function isHttpUrl(value: string): boolean {
-  try {
-    const url = new URL(value.replace(PLACEHOLDERS, 'x'))
-    return url.protocol === 'https:' || url.protocol === 'http:'
-  } catch {
-    return false
-  }
-}
-
-function httpUrl(v: unknown, path: string, report: Report, opts: { required?: boolean } = {}): string | undefined {
-  const s = text(v, path, report, { ...opts, max: 1000 })
-  if (s === undefined) return undefined
-  if (!isHttpUrl(s)) {
-    report(path, `"${s}" should be a full web address starting with https://`)
-    return undefined
-  }
-  return s
-}
-
-function origin(v: unknown, path: string, report: Report): string | undefined {
-  const s = text(v, path, report, { required: true, max: 200 })
-  if (s === undefined) return undefined
-  try {
-    const url = new URL(s)
-    if ((url.protocol === 'https:' || url.protocol === 'http:') && url.origin === s.replace(/\/$/, '')) return url.origin
-  } catch {
-    // reported below
-  }
-  report(path, `"${s}" should be a site address without a path, like https://shop.example.com`)
-  return undefined
-}
-
 // ---- Pieces -----------------------------------------------------------------------------------
 
 function parseBrand(v: unknown, report: Report): BrandSettings {
   const r = rec(v, 'brand', report, true) ?? {}
-  const allowed = r.allowedHosts === undefined ? [] : Array.isArray(r.allowedHosts) ? r.allowedHosts : null
-  if (allowed === null) report('brand.allowedHosts', 'should be a list of site addresses')
   return {
     name: text(r.name, 'brand.name', report, { max: 60 }) ?? 'Keyboard Preview',
-    logoUrl: httpUrl(r.logoUrl, 'brand.logoUrl', report),
-    accent: hex(r.accent, 'brand.accent', report),
-    title: text(r.title, 'brand.title', report, { max: 120 }),
-    showWelcome: bool(r.showWelcome, 'brand.showWelcome', report, true),
-    poweredBy: bool(r.poweredBy, 'brand.poweredBy', report, true),
-    allowedHosts: (allowed ?? [])
-      .map((h, i) => origin(h, `brand.allowedHosts[${i}]`, report))
-      .filter((h): h is string => !!h),
+    description: text(r.description, 'brand.description', report, { max: 500 }),
   }
-}
-
-function parseSounds(v: unknown, report: Report): { baseUrl?: string } {
-  const r = rec(v, 'sounds', report, true)
-  if (!r) return {}
-  let baseUrl = text(r.baseUrl, 'sounds.baseUrl', report, { max: 500 })
-  if (baseUrl !== undefined && !baseUrl.startsWith('/') && !isHttpUrl(baseUrl)) {
-    report('sounds.baseUrl', `"${baseUrl}" should start with / or https://`)
-    baseUrl = undefined
-  }
-  if (baseUrl !== undefined && !baseUrl.endsWith('/')) baseUrl += '/'
-  return { baseUrl }
-}
-
-/** A folder address for recordings: a full web address or a path on this site, ending with a slash. */
-function soundFolder(v: unknown, path: string, report: Report): string | undefined {
-  let s = text(v, path, report, { max: 500 })
-  if (s === undefined) return undefined
-  if (!s.startsWith('/') && !isHttpUrl(s)) {
-    report(path, `"${s}" should start with / or https://`)
-    return undefined
-  }
-  if (!s.endsWith('/')) s += '/'
-  return s
 }
 
 /** A store-made switch, written out in full. */
@@ -279,7 +195,6 @@ function parseSwitchObject(r: Rec, p: string, report: Report): SwitchDef | null 
     report(`${p}.bottomOutForce`, `(${bottomOutForce} g) should not be lighter than the actuation force (${actuationForce} g)`)
   }
   const maker = text(r.maker, `${p}.maker`, report, { max: 60 })
-  const soundUrl = soundFolder(r.soundUrl, `${p}.soundUrl`, report)
   const soundPack = id(r.soundPack, `${p}.soundPack`, report)
   const description = text(r.description, `${p}.description`, report, { max: 400 }) ?? ''
   if (!switchId || !name || !stem || !SWITCH_TYPES.includes(type as SwitchType)) return null
@@ -294,7 +209,6 @@ function parseSwitchObject(r: Rec, p: string, report: Report): SwitchDef | null 
     ...(bottomOutForce !== undefined && bottomOutForce >= actuationForce ? { bottomOutForce } : {}),
     ...(maker ? { maker } : {}),
     soundPack: soundPack ?? switchId,
-    ...(soundUrl ? { soundUrl } : {}),
     description,
   }
 }
@@ -517,15 +431,6 @@ function parseCaseColors(v: unknown, path: string, report: Report): CaseColor[] 
   return out
 }
 
-function parseBuy(v: unknown, path: string, report: Report): BuySettings | undefined {
-  const r = rec(v, path, report, true)
-  if (!r) return undefined
-  const urlTemplate = httpUrl(r.urlTemplate, `${path}.urlTemplate`, report, { required: true })
-  const openIn = r.openIn === undefined ? 'blank' : r.openIn
-  if (openIn !== 'top' && openIn !== 'blank') report(`${path}.openIn`, 'should be "top" or "blank"')
-  return urlTemplate ? { urlTemplate, openIn: openIn === 'top' ? 'top' : 'blank' } : undefined
-}
-
 /** The part text (the store-wide wording if there is any, else the default) with this wording merged over it. */
 function parseParts(
   v: unknown,
@@ -662,7 +567,6 @@ function parseProduct(
     metalness: num(finish.metalness, `${path}.caseFinish.metalness`, report, 0, 1, 0.35),
     roughness: num(finish.roughness, `${path}.caseFinish.roughness`, report, 0, 1, 0.45),
   }
-  const buy = parseBuy(r.buy, `${path}.buy`, report)
   const parts = parseParts(r.partText, `${path}.partText`, report, storeParts)
 
   if (!productId || !name || !isLayoutId(layoutId) || !switches.length || !keycapSets.length || !caseColors.length) {
@@ -685,7 +589,6 @@ function parseProduct(
     keycapSets,
     partChoices,
     defaults: { switchId, keycapSetId, caseColor: defaultCase ?? caseColors[0].hex, parts: defaultParts },
-    buy,
     parts,
   }
 }
@@ -700,7 +603,6 @@ export function parseStore(raw: unknown): ParseResult {
   if (root.version !== CONFIG_VERSION) report('version', `should be ${CONFIG_VERSION} (this is the settings format number)`)
 
   const brand = parseBrand(root.brand, report)
-  const sounds = parseSounds(root.sounds, report)
   const library = parseLibrary(root.library, report)
   const storeParts = parseParts(root.partText, 'partText', report)
 
@@ -718,5 +620,5 @@ export function parseStore(raw: unknown): ParseResult {
   }
 
   if (errors.length > 0 || products.length === 0) return { ok: false, errors }
-  return { ok: true, store: { brand, sounds, products } }
+  return { ok: true, store: { brand, products } }
 }

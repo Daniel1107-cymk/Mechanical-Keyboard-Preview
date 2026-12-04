@@ -1,5 +1,3 @@
-import { useMemo } from 'react'
-import { buildBuyUrl } from '../embed/buy'
 import { CASE_COLORS } from '../data/caseColors'
 import { KEYCAP_SETS } from '../data/keycapSets'
 import { LAYOUT_IDS, LAYOUT_NAMES } from '../data/layouts/presets'
@@ -120,16 +118,6 @@ export function ProductForm({ product, library, storePartText, edit, onRemove, o
   const colors: { name: string; hex: string }[] = Array.isArray(product.caseColors) ? product.caseColors : []
   const usingBuiltInColors = !Array.isArray(product.caseColors)
   const caseOptions = (usingBuiltInColors ? CASE_COLORS : colors).filter((c) => c && typeof c.hex === 'string')
-
-  const sampleBuyUrl = useMemo(() => {
-    const t = product.buy?.urlTemplate
-    if (typeof t !== 'string' || !t) return null
-    return buildBuyUrl(
-      { urlTemplate: t, openIn: 'blank' },
-      String(product.id ?? 'product'),
-      { switchId: switchIds[0] ?? 'brown', keycapSetId: capIds[0] ?? 'classic', caseColor: caseOptions[0]?.hex ?? '#d9d6cf', parts: {} },
-    )
-  }, [product.buy?.urlTemplate, product.id, switchIds, capIds, caseOptions])
 
   return (
     <div className="space-y-4">
@@ -291,39 +279,6 @@ export function ProductForm({ product, library, storePartText, edit, onRemove, o
             />
           </Field>
         </div>
-      </Section>
-
-      <Section
-        title="Buy button"
-        hint="Where the Buy button sends shoppers. Leave empty for no button. Use {product} {switch} {caps} {case} {build}, and {plate} {plateFoam} {bottomFoam} {pcb} {finish} for part versions."
-      >
-        <Field label="Product page address">
-          <Text
-            value={product.buy?.urlTemplate}
-            onChange={(v) =>
-              edit((p) => {
-                if (v === '') delete p.buy
-                else p.buy = { ...(p.buy ?? {}), urlTemplate: v }
-              })
-            }
-            placeholder="https://shop.example.com/products/{product}?switch={switch}&caps={caps}&case={case}"
-          />
-        </Field>
-        {product.buy && (
-          <Field label="Open it">
-            <Select
-              value={product.buy.openIn ?? 'blank'}
-              onChange={(v) => edit((p) => (p.buy.openIn = v))}
-              options={[
-                { value: 'blank', label: 'In a new tab' },
-                { value: 'top', label: 'In the whole page (when embedded)' },
-              ]}
-            />
-          </Field>
-        )}
-        {sampleBuyUrl && (
-          <p className="break-all rounded-lg bg-stone-900/5 p-2 font-mono text-[11px] text-stone-600">Example: {sampleBuyUrl}</p>
-        )}
       </Section>
 
       <Section

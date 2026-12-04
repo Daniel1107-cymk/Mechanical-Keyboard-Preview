@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { soundEngine } from '../audio/SoundEngine'
 import { isTouchDevice } from '../lib/device'
-import { isEmbedded } from '../embed/bridge'
+import { isPreview } from '../embed/preview'
 import { useBuildStore } from '../store/useBuildStore'
 
 const SEEN_KEY = 'keyboard-preview:intro-seen'
@@ -56,8 +56,8 @@ function Spinner() {
 export function WelcomeScreen() {
   const ready = useBuildStore((s) => s.sceneReady)
   const brand = useBuildStore((s) => s.brand)
-  // Stores can turn the intro off, and an embedded viewer never shows it over the store's page.
-  const [showIntro, setShowIntro] = useState(() => brand.showWelcome && !isEmbedded() && !hasSeenIntro())
+  // The editor's preview never shows the intro.
+  const [showIntro, setShowIntro] = useState(() => !isPreview() && !hasSeenIntro())
   const start = useRef<HTMLButtonElement>(null)
   const touch = isTouchDevice()
 

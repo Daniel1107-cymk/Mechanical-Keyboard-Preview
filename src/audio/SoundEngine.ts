@@ -1,6 +1,5 @@
 import type { SwitchDef } from '../data/switches'
 import { createPlaceholderPack } from './placeholderSounds'
-import { DEFAULT_SOUNDS_URL, soundFolderFor } from './soundFolder'
 import type { KeyPhase, SoundGroup, SoundManifest, SoundPack } from './types'
 
 export interface SoundStatus {
@@ -17,7 +16,7 @@ const GAIN_JITTER = 0.1
 let decoder: OfflineAudioContext | null = null
 const getDecoder = () => (decoder ??= new OfflineAudioContext(1, 1, 48000))
 
-const DEFAULT_BASE_URL = DEFAULT_SOUNDS_URL
+const SOUNDS_URL = `${import.meta.env.BASE_URL}sounds/`
 
 /** Load recordings from a folder with a manifest.json. Returns null when there is no manifest. */
 async function loadRecordedPack(base: string): Promise<SoundPack | null> {
@@ -94,17 +93,10 @@ class SoundEngine {
     if (this.ctx.state === 'suspended') void this.ctx.resume()
   }
 
-  private baseUrl = DEFAULT_BASE_URL
-
-  /** Where sound packs are loaded from (must end with a slash); undefined restores the default. */
-  setBaseUrl(baseUrl: string | undefined) {
-    this.baseUrl = baseUrl ?? DEFAULT_BASE_URL
-  }
-
   async setSwitch(sw: SwitchDef) {
     const request = ++this.packRequest
     this.setStatus({ source: 'loading' })
-    const recorded = await loadRecordedPack(soundFolderFor(this.baseUrl, sw))
+    const recorded = await loadRecordedPack(`${SOUNDS_URL}${sw.soundPack}/`)
     if (request !== this.packRequest) return // a newer switch was picked meanwhile
     this.pack = recorded ?? createPlaceholderPack(sw)
     this.lastIndex.clear()

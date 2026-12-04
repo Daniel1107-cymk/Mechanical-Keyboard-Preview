@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react'
 import { useCurrentSwitch } from '../config/hooks'
 import { CUSTOM_PART_LABELS } from '../data/partChoices'
 import { useBuildStore } from '../store/useBuildStore'
-import { BuyButton } from './BuyButton'
 import { CaseColorPicker } from './CaseColorPicker'
 import { KeycapPicker } from './KeycapPicker'
 import { PartChoicePicker, useChoosableParts } from './PartChoicePicker'
@@ -58,7 +57,6 @@ export function Customizer() {
       </div>
 
       {/* Outside the foldable options, so it stays within reach on phones. */}
-      <BuyButton />
 
       {/* The scroll area crops its edges, so it reaches 6px into the panel's padding (content stays put
           via matching padding). That leaves room for the selected swatch's ring and hover zoom. */}

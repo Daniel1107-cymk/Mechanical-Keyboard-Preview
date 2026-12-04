@@ -7,7 +7,6 @@ import { soundEngine } from './SoundEngine'
 /** Keeps the sound engine in step with the chosen switch, volume and mute setting. */
 export function useSoundSync() {
   const sw = useCurrentSwitch()
-  const soundsBaseUrl = useBuildStore((s) => s.soundsBaseUrl)
   const volume = useBuildStore((s) => s.volume)
   const muted = useBuildStore((s) => s.muted)
   // Each chosen version of a part can shift the sound a little; together they multiply.
@@ -19,11 +18,9 @@ export function useSoundSync() {
   )
   useEffect(() => soundEngine.setPitch(pitch), [pitch])
 
-  // Reload when the switch changes, or when a store's own sound location is set.
   useEffect(() => {
-    soundEngine.setBaseUrl(soundsBaseUrl)
     void soundEngine.setSwitch(sw)
-  }, [sw, soundsBaseUrl])
+  }, [sw])
   useEffect(() => soundEngine.setVolume(volume), [volume])
   useEffect(() => soundEngine.setMuted(muted), [muted])
 }
