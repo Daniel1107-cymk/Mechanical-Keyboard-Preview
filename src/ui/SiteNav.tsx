@@ -1,3 +1,6 @@
+import { signIn, signOut, useSession } from '../lib/auth'
+import { supabase } from '../lib/supabase'
+
 export type Page = 'gallery' | 'view' | 'editor'
 
 const LINKS: { page: Page; href: string; label: string }[] = [
@@ -5,6 +8,38 @@ const LINKS: { page: Page; href: string; label: string }[] = [
   { page: 'view', href: 'view', label: 'Viewer' },
   { page: 'editor', href: 'editor', label: 'Create' },
 ]
+
+const item = 'block w-full whitespace-nowrap rounded-md px-3 py-1.5 text-left text-sm text-stone-800 hover:bg-stone-900/5'
+
+/** Sign in, or who is signed in with a way out. Hidden while the site isn't connected to an account service. */
+function Account() {
+  const session = useSession()
+  if (!supabase) return null
+  const meta = session?.user.user_metadata
+  return (
+    <details className="relative ml-auto">
+      <summary className="cursor-pointer list-none whitespace-nowrap rounded-lg bg-stone-900/5 px-2.5 py-1 text-sm font-medium text-stone-800 hover:bg-stone-900/10">
+        {session ? `@${meta?.user_name ?? meta?.name ?? 'you'}` : 'Sign in'} ▾
+      </summary>
+      <div className="absolute right-0 z-50 mt-1 rounded-xl bg-white p-1 shadow-lg ring-1 ring-stone-900/10">
+        {session ? (
+          <button type="button" className={item} onClick={() => void signOut()}>
+            Sign out
+          </button>
+        ) : (
+          <>
+            <button type="button" className={item} onClick={() => void signIn('github')}>
+              Sign in with GitHub
+            </button>
+            <button type="button" className={item} onClick={() => void signIn('google')}>
+              Sign in with Google
+            </button>
+          </>
+        )}
+      </div>
+    </details>
+  )
+}
 
 /** The same way around the site on every page. Relative links keep it working under a sub-folder host. */
 export function SiteNav({ current }: { current: Page }) {
@@ -27,6 +62,7 @@ export function SiteNav({ current }: { current: Page }) {
           {l.label}
         </a>
       ))}
+      <Account />
     </nav>
   )
 }
