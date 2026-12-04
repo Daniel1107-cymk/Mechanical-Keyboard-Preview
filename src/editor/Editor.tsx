@@ -13,7 +13,6 @@ import { WordingForm } from './WordingForm'
 
 const PREVIEW_DELAY_MS = 400
 
-/** A file name from the showcase's name: "Acme Keys" becomes "acme-keys.json". */
 const LINK_KEY = 'keyboard-preview:editor-showcase'
 
 /** Which published showcase the draft belongs to, kept with the draft in this browser. */
@@ -35,6 +34,7 @@ function saveLink(link: Linked | null) {
   }
 }
 
+/** A file name from the showcase's name: "Acme Keys" becomes "acme-keys.json". */
 const fileNameFor = (raw: Raw) =>
   `${String(raw.brand?.name ?? 'store').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'store'}.json`
 
@@ -160,7 +160,7 @@ export function Editor() {
     let n = products.length + 1
     while (products.some((p) => p.id === `keyboard-${n}`)) n++
     edit((d) => {
-      d.products ??= []
+      if (!Array.isArray(d.products)) d.products = [] // the JSON view can leave something else here
       d.products.push({ id: `keyboard-${n}`, name: `Keyboard ${n}`, layout: 'tkl' })
     })
     setSelected(products.length)

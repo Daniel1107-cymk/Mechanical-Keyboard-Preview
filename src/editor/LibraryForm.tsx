@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CUSTOM_PART_IDS, CUSTOM_PART_LABELS, type CustomPartId } from '../data/partChoices'
+import { KEYCAP_SETS } from '../data/keycapSets'
 import { SWITCHES } from '../data/switches'
 import { freshId, setOrDelete, updateReferences, type Raw } from './draft'
 import { Button, ColorField, Field, ItemCard, ListField, NumberField, Section, Select, Text, TextArea } from './fields'
@@ -16,25 +17,28 @@ const ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,31}$/i
  * An id box. The change is applied when the visitor leaves the box, so keyboards that use the entry are
  * pointed at the new id once, not at every half-typed version of it.
  */
-function IdField({ value, onCommit }: { value: string | undefined; onCommit: (id: string) => void }) {
+function IdField({ value, taken, onCommit }: { value: string | undefined; taken: string[]; onCommit: (id: string) => void }) {
   const [text, setText] = useState(value ?? '')
   // Follow the file when the entry changes from elsewhere (a duplicate or a removal above it).
   useEffect(() => setText(value ?? ''), [value])
   const bad = text !== '' && !ID_PATTERN.test(text)
+  // Two entries with one id would merge the keyboards that use them, and renaming back couldn't split them again.
+  const clash = text !== value && taken.includes(text)
   const commit = () => {
-    if (!ID_PATTERN.test(text)) return setText(value ?? '')
+    if (!ID_PATTERN.test(text) || clash) return setText(value ?? '')
     if (text !== value) onCommit(text)
   }
   return (
     <>
       <input
-        className={`w-full rounded-lg bg-white px-2.5 py-1.5 text-sm text-stone-900 ring-1 outline-none focus:ring-2 focus:ring-accent ${bad ? 'ring-red-500' : 'ring-stone-900/15'}`}
+        className={`w-full rounded-lg bg-white px-2.5 py-1.5 text-sm text-stone-900 ring-1 outline-none focus:ring-2 focus:ring-accent ${bad || clash ? 'ring-red-500' : 'ring-stone-900/15'}`}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       />
       {bad && <span className="mt-1 block text-[11px] text-red-700">Letters, numbers, - and _ only.</span>}
+      {clash && <span className="mt-1 block text-[11px] text-red-700">Something else already uses this id.</span>}
     </>
   )
 }
@@ -99,6 +103,7 @@ function SwitchesSection({ raw, edit }: Props) {
             </Field>
             <Field label="Id" hint="Used in links. Changing it updates your keyboards.">
               <IdField
+                taken={taken}
                 value={sw.id}
                 onCommit={(id) =>
                   take((l, d) => {
@@ -191,7 +196,7 @@ function KeycapSetsSection({ raw, edit }: Props) {
       l[i].colors[role] ??= {}
       l[i].colors[role][part] = value
     })
-  const taken = list.map((s) => s.id)
+  const taken = [...KEYCAP_SETS.map((s) => s.id), ...list.map((s) => s.id)]
 
   return (
     <Section title="Your keycap sets" hint="Colours for the letter keys, the modifier keys and the accent keys (Esc and Enter).">
@@ -233,6 +238,7 @@ function KeycapSetsSection({ raw, edit }: Props) {
             </Field>
             <Field label="Id" hint="Used in links. Changing it updates your keyboards.">
               <IdField
+                taken={taken}
                 value={set.id}
                 onCommit={(id) =>
                   take((l, d) => {
@@ -339,6 +345,7 @@ function PartChoicesSection({ raw, edit, part }: Props & { part: CustomPartId })
             </Field>
             <Field label="Id" hint="Used in links. Changing it updates your keyboards.">
               <IdField
+                taken={taken}
                 value={choice.id}
                 onCommit={(id) =>
                   take((l, d) => {

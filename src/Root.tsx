@@ -27,7 +27,7 @@ function ConfigNotice({ message, onDismiss }: { message: string; onDismiss: () =
 }
 
 /**
- * Loads the store's settings before showing the app. With no `?config=` or `?store=` in the link, the
+ * Loads the store's settings before showing the app. With no `?s=` or `?store=` in the link, the
  * built-in demo is already in place and nothing has to be fetched.
  */
 export default function Root() {
