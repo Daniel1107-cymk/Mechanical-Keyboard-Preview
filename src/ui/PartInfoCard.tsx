@@ -77,7 +77,7 @@ export function PartInfoCard() {
 
       {selectedPart === 'switches' && <SwitchCloseUpButton variant="inline" />}
 
-      <p className="mt-4 text-[11px] text-stone-400">Press Esc or click empty space to close.</p>
+      <p className="mt-4 text-xs text-stone-500">Press Esc or click empty space to close.</p>
     </article>
   )
 }

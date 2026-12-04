@@ -198,7 +198,7 @@ export default function SwitchCutawayDialog() {
             aria-label="Move the stem"
             className="mt-2 w-full accent-stone-800"
           />
-          <p className="text-[11px] text-stone-400">Drag to move the stem by hand.</p>
+          <p className="text-xs text-stone-500">Drag to move the stem by hand.</p>
 
           <ol className="mt-5 space-y-3">
             {steps(sw.type).map((step, i) => (

@@ -161,7 +161,7 @@ export function WelcomeScreen() {
             </>
           )}
         </button>
-        <p className="mt-2 text-center text-[11px] text-stone-400">Turn your sound on for the full experience.</p>
+        <p className="mt-2 text-center text-xs text-stone-500">Turn your sound on for the full experience.</p>
       </section>
     </div>
   )

@@ -1,5 +1,4 @@
 import { useSoundStatus } from '../audio/useSoundSync'
-import { useCurrentSwitch } from '../config/hooks'
 import { useBuildStore } from '../store/useBuildStore'
 import { blurAfterClick } from './blurAfterClick'
 
@@ -53,19 +52,13 @@ export function SoundControls() {
 
 /** Says whether the current switch plays recorded or placeholder sounds. */
 export function SoundSourceNote() {
-  const sw = useCurrentSwitch()
   const { source } = useSoundStatus()
 
   return (
-    <p className="text-[11px] leading-snug text-stone-400">
+    <p className="text-xs leading-snug text-stone-500">
       {source === 'loading' && 'Loading sounds…'}
       {source === 'recorded' && 'Recorded sounds'}
-      {source === 'placeholder' && (
-        <>
-          Placeholder sounds. Add recordings to{' '}
-          <code className="text-stone-500">{`public/sounds/${sw.soundPack}/`}</code>
-        </>
-      )}
+      {source === 'placeholder' && 'Sounds are generated for now, not recorded.'}
     </p>
   )
 }
