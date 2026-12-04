@@ -28,7 +28,7 @@ interface Props {
 export function Steps({ current, errors, onSelect }: Props) {
   const withProblems = new Set(errors.map(stepOfError))
   return (
-    <nav aria-label="Steps" className="-mx-1 mb-3 overflow-x-auto px-1">
+    <nav aria-label="Steps" className="-mx-1 mb-3 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <ol className="flex min-w-max gap-1 text-xs">
         {STEPS.map((s, i) => (
           <li key={s.id} className="flex-1">
@@ -45,7 +45,7 @@ export function Steps({ current, errors, onSelect }: Props) {
                   <span role="img" aria-label="needs fixing" className="h-1.5 w-1.5 rounded-full bg-red-600" />
                 )}
               </span>
-              {s.optional && <span className="pl-[22px] text-[10px] text-stone-400">optional</span>}
+              {s.optional && <span className="pl-[22px] text-[11px] text-stone-500">optional</span>}
             </button>
           </li>
         ))}

@@ -42,13 +42,13 @@ function Choices({
       <span className="text-xs font-medium text-stone-700">{title}</span>
       {yours.length > 0 && (
         <>
-          <p className="mt-1 text-[11px] font-medium uppercase tracking-wide text-stone-400">Yours (step 3)</p>
+          <p className="mt-1 text-[11px] font-medium uppercase tracking-wide text-stone-500">Yours (step 3)</p>
           <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1">
             {yours.map((b) => (
               <Check key={b.id} checked={current.includes(b.id)} onChange={() => onToggle(b.id)} label={b.name} />
             ))}
           </div>
-          <p className="mt-2 text-[11px] font-medium uppercase tracking-wide text-stone-400">Built in</p>
+          <p className="mt-2 text-[11px] font-medium uppercase tracking-wide text-stone-500">Built in</p>
         </>
       )}
       <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1">
@@ -136,7 +136,7 @@ export function ProductForm({ product, library, edit, onRemove, onDuplicate }: P
             <Text value={product.id} onChange={(v) => set('id', v)} />
           </Field>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 min-[420px]:grid-cols-2">
           <Field label="Layout">
             <Select
               value={product.layout ?? 'tkl'}

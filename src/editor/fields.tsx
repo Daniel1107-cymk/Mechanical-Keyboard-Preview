@@ -161,8 +161,8 @@ export function ItemCard({
         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
           <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        <span className="min-w-0 flex-1 truncate">{title}</span>
-        {subtitle && <span className="shrink-0 text-xs font-normal text-stone-500">{subtitle}</span>}
+        <span className="max-w-[70%] shrink-0 truncate">{title}</span>
+        <span className="ml-auto min-w-0 truncate text-xs font-normal text-stone-500">{subtitle}</span>
       </summary>
       <div className="space-y-3 border-t border-stone-900/5 px-3 py-3">
         {children}

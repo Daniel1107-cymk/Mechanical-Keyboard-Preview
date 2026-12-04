@@ -363,7 +363,7 @@ export function Editor() {
             </div>
           )}
           {step !== 'json' && (
-            <p className="mt-4 text-center text-[11px] text-stone-400">
+            <p className="mt-4 text-center text-xs text-stone-500">
               <button type="button" className="underline" onClick={() => setStep('json')}>
                 Advanced: edit the JSON
               </button>
