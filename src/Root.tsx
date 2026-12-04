@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import App from './App'
-import { loadStore, wantsRemoteStore } from './config/loadStore'
+import { loadStore, wantsRemoteStore, type ShowcaseInfo } from './config/loadStore'
 import { useBuildStore } from './store/useBuildStore'
+import { ShowcaseBar } from './ui/ShowcaseBar'
 
 /** Shown when a store's settings couldn't be used and the demo is shown instead. */
 function ConfigNotice({ message, onDismiss }: { message: string; onDismiss: () => void }) {
@@ -32,6 +33,7 @@ function ConfigNotice({ message, onDismiss }: { message: string; onDismiss: () =
 export default function Root() {
   const [ready, setReady] = useState(() => !wantsRemoteStore())
   const [notice, setNotice] = useState<string | null>(null)
+  const [showcase, setShowcase] = useState<ShowcaseInfo | null>(null)
 
   useEffect(() => {
     if (ready) return
@@ -40,6 +42,7 @@ export default function Root() {
       if (cancelled) return
       useBuildStore.getState().loadStore(result.store)
       setNotice(result.notice)
+      setShowcase(result.showcase)
       setReady(true)
     })
     return () => {
@@ -51,7 +54,7 @@ export default function Root() {
     return (
       <div className="flex h-full items-center justify-center">
         <p className="rounded-full bg-white/85 px-4 py-2 text-sm text-stone-600 shadow-sm ring-1 ring-stone-900/5">
-          Loading the store…
+          Loading the showcase…
         </p>
       </div>
     )
@@ -60,6 +63,7 @@ export default function Root() {
   return (
     <>
       <App />
+      {showcase && <ShowcaseBar showcase={showcase} />}
       {notice && <ConfigNotice message={notice} onDismiss={() => setNotice(null)} />}
     </>
   )

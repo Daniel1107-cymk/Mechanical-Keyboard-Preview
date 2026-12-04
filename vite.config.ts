@@ -15,8 +15,8 @@ export default defineConfig({
     // expected for a 3D site, and it stays cached between deploys, so only warn if it grows past this.
     chunkSizeWarningLimit: 1500,
     rolldownOptions: {
-      // Two pages: the viewer and the store editor.
-      input: { main: 'index.html', editor: 'editor.html' },
+      // Three pages: the gallery, the viewer and the editor.
+      input: { gallery: 'index.html', main: 'view.html', editor: 'editor.html' },
       output: {
         // Libraries go in their own files, so browsers keep them cached when only the app code changes.
         codeSplitting: {

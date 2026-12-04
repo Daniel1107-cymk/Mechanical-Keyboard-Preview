@@ -1,0 +1,129 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { ShowcaseSummary } from '../config/summary'
+import { supabase } from '../lib/supabase'
+
+interface Card {
+  slug: string
+  title: string
+  description: string
+  summary: Partial<ShowcaseSummary>
+  profiles: { handle: string } | null
+}
+
+const PAGE = 24
+
+export function Gallery() {
+  const [cards, setCards] = useState<Card[]>([])
+  const [query, setQuery] = useState('')
+  const [search, setSearch] = useState('')
+  const [more, setMore] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // Wait for the person to stop typing before asking the server.
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(query.trim()), 300)
+    return () => clearTimeout(t)
+  }, [query])
+
+  const load = useCallback(
+    async (from: number) => {
+      if (!supabase) return
+      setLoading(true)
+      setError(null)
+      let q = supabase
+        .from('showcases')
+        .select('slug, title, description, summary, profiles(handle)')
+        .eq('hidden', false)
+        .order('created_at', { ascending: false })
+        .range(from, from + PAGE - 1)
+      // % and _ are wildcards in a LIKE search; searching for them literally is not useful.
+      if (search) q = q.ilike('title', `%${search.replace(/[%_\\]/g, '')}%`)
+      const { data, error: failed } = await q
+      setLoading(false)
+      if (failed) return setError(failed.message)
+      const rows = (data ?? []) as unknown as Card[]
+      setCards((prev) => (from === 0 ? rows : [...prev, ...rows]))
+      setMore(rows.length === PAGE)
+    },
+    [search],
+  )
+
+  useEffect(() => void load(0), [load])
+
+  return (
+    <div className="h-full overflow-y-auto text-stone-900">
+      <header className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 pt-6">
+        <h1 className="mr-auto text-2xl font-semibold tracking-tight">Keyboard Showcase</h1>
+        <a href="view.html" className="text-sm text-stone-600 underline">
+          Try the 3D viewer
+        </a>
+        <a href="editor.html" className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg">
+          Publish yours
+        </a>
+      </header>
+      <main className="mx-auto max-w-5xl px-4 pb-16">
+        <p className="mt-2 max-w-xl text-sm text-stone-600">
+          Mechanical keyboard builds from the community. Open one to take it apart in 3D, change its switches and hear how
+          it sounds.
+        </p>
+        {!supabase ? (
+          <p className="mt-8 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+            This site isn't connected to the community yet, so there is nothing to list. See docs/community.md.
+          </p>
+        ) : (
+          <>
+            <input
+              type="search"
+              aria-label="Search showcases"
+              placeholder="Search by name"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="mt-6 w-full max-w-sm rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-stone-900/15 outline-none focus:ring-2 focus:ring-accent"
+            />
+            {error && <p className="mt-4 text-sm text-red-700">Couldn't load showcases: {error}</p>}
+            <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {cards.map((c) => (
+                <li key={c.slug}>
+                  <a
+                    href={`view.html?s=${encodeURIComponent(c.slug)}`}
+                    className="block h-full rounded-2xl bg-white/80 p-4 ring-1 ring-stone-900/5 transition-shadow hover:shadow-md"
+                  >
+                    <h2 className="font-semibold">{c.title}</h2>
+                    <p className="text-xs text-stone-500">by @{c.profiles?.handle ?? 'someone'}</p>
+                    {c.description && <p className="mt-2 line-clamp-3 text-sm text-stone-600">{c.description}</p>}
+                    <ul className="mt-3 space-y-1">
+                      {(c.summary.keyboards ?? []).map((k, i) => (
+                        <li key={i} className="flex items-center gap-2 text-xs text-stone-700">
+                          <span
+                            className="h-3 w-3 shrink-0 rounded-full ring-1 ring-stone-900/20"
+                            style={{ background: /^#[0-9a-f]{6}$/i.test(k.caseColor) ? k.caseColor : '#ccc' }}
+                          />
+                          <span className="truncate">{k.name}</span>
+                          <span className="ml-auto shrink-0 text-stone-400">{k.layout}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            {!loading && !error && cards.length === 0 && (
+              <p className="mt-8 text-sm text-stone-600">{search ? 'No showcases match that.' : 'No showcases yet. Be the first.'}</p>
+            )}
+            {more && (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => void load(cards.length)}
+                className="mt-6 rounded-lg bg-stone-900/5 px-4 py-2 text-sm font-medium hover:bg-stone-900/10 disabled:opacity-50"
+              >
+                {loading ? 'Loading…' : 'Show more'}
+              </button>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  )
+}

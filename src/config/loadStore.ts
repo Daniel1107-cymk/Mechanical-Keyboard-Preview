@@ -1,4 +1,5 @@
 import demoJson from './demo.json'
+import { supabase } from '../lib/supabase'
 import { parseStore, type ResolvedStore } from './schema'
 
 const FETCH_TIMEOUT_MS = 8000
@@ -14,57 +15,46 @@ function bundledDemo(): ResolvedStore {
 /** The built-in demo store (a single tenkeyless keyboard). Also the fallback when a store's file can't be used. */
 export const DEMO_STORE: ResolvedStore = bundledDemo()
 
-type Source = { kind: 'demo' } | { kind: 'url'; url: string } | { kind: 'invalid'; reason: string }
-
-/**
- * Other sites whose settings files may be loaded with ?config=, set when building the site
- * (VITE_ALLOWED_CONFIG_ORIGINS=https://cdn.example.com,https://other.example.com).
- * Without this, anyone could send a link that makes this site show their own keyboards and buy links.
- */
-const ALLOWED_CONFIG_ORIGINS = String(import.meta.env.VITE_ALLOWED_CONFIG_ORIGINS ?? '')
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean)
-
-/** Settings files may come from this site, from development builds, or from allow-listed origins. */
-const isConfigOriginAllowed = (url: URL) =>
-  import.meta.env.DEV || url.origin === window.location.origin || ALLOWED_CONFIG_ORIGINS.includes(url.origin)
+type Source =
+  | { kind: 'demo' }
+  | { kind: 'file'; url: string }
+  | { kind: 'showcase'; slug: string }
+  | { kind: 'invalid'; reason: string }
 
 /**
  * Where the settings should come from, based on the page address:
- *   ?store=acme                       /stores/acme.json from this site
- *   ?config=/stores/acme.json         a settings file from this site (or an allow-listed origin)
+ *   ?s=my-showcase    a published community showcase
+ *   ?store=example    /stores/example.json, a sample file bundled with this site
  * With neither, the built-in demo is used.
  */
 export function requestedSource(search = window.location.search): Source {
   const params = new URLSearchParams(search)
-  const config = params.get('config')
-  if (config) {
-    let url: URL
-    try {
-      url = new URL(config, window.location.href)
-      if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('not a web address')
-    } catch {
-      return { kind: 'invalid', reason: `"${config}" is not a valid address for the settings file` }
-    }
-    if (!isConfigOriginAllowed(url)) {
-      return { kind: 'invalid', reason: `settings files from ${url.origin} aren't allowed on this site (use ?store=<name> instead)` }
-    }
-    return { kind: 'url', url: url.toString() }
+  const showcase = params.get('s')
+  if (showcase) {
+    return SLUG_PATTERN.test(showcase) ? { kind: 'showcase', slug: showcase } : { kind: 'invalid', reason: `"${showcase}" is not a valid showcase address` }
   }
   const slug = params.get('store')
   if (slug) {
-    if (!SLUG_PATTERN.test(slug)) return { kind: 'invalid', reason: `"${slug}" is not a valid store name` }
+    if (!SLUG_PATTERN.test(slug)) return { kind: 'invalid', reason: `"${slug}" is not a valid sample name` }
     if (slug === 'demo') return { kind: 'demo' }
-    return { kind: 'url', url: `${import.meta.env.BASE_URL}stores/${slug}.json` }
+    return { kind: 'file', url: `${import.meta.env.BASE_URL}stores/${slug}.json` }
   }
   return { kind: 'demo' }
 }
 
 export const wantsRemoteStore = () => requestedSource().kind !== 'demo'
 
+/** Who made a published showcase, and the id that reports refer to. */
+export interface ShowcaseInfo {
+  id: string
+  title: string
+  author: string
+}
+
 export interface LoadedStore {
   store: ResolvedStore
+  /** Set when the settings came from a published showcase. */
+  showcase: ShowcaseInfo | null
   /** Set when the requested settings couldn't be used and the demo is shown instead. */
   notice: string | null
 }
@@ -92,25 +82,46 @@ async function fetchJson(url: string): Promise<unknown> {
 
 const fallback = (reason: string): LoadedStore => ({
   store: DEMO_STORE,
-  notice: `Couldn't use the store settings: ${reason}. Showing the demo instead.`,
+  showcase: null,
+  notice: `Couldn't open this: ${reason}. Showing the demo instead.`,
 })
+
+async function fetchShowcase(slug: string): Promise<{ raw: unknown; info: ShowcaseInfo }> {
+  if (!supabase) throw new Error('this site is not connected to the community yet')
+  const { data, error } = await supabase
+    .from('showcases')
+    .select('id, title, config, profiles(handle)')
+    .eq('slug', slug)
+    .maybeSingle()
+  if (error) throw new Error(error.message)
+  if (!data) throw new Error('no showcase has this address, or it was taken down')
+  const author = (data.profiles as { handle?: string } | null)?.handle ?? 'someone'
+  return { raw: data.config, info: { id: data.id, title: data.title, author } }
+}
 
 /** Load the settings the page address asks for, or the demo. Never throws. */
 export async function loadStore(): Promise<LoadedStore> {
   const source = requestedSource()
-  if (source.kind === 'demo') return { store: DEMO_STORE, notice: null }
+  if (source.kind === 'demo') return { store: DEMO_STORE, showcase: null, notice: null }
   if (source.kind === 'invalid') return fallback(source.reason)
 
   let raw: unknown
+  let showcase: ShowcaseInfo | null = null
+  const where = source.kind === 'file' ? source.url : source.slug
   try {
-    raw = await fetchJson(source.url)
+    if (source.kind === 'file') raw = await fetchJson(source.url)
+    else {
+      const found = await fetchShowcase(source.slug)
+      raw = found.raw
+      showcase = found.info
+    }
   } catch (err) {
-    return fallback(`${err instanceof Error ? err.message : 'it could not be loaded'} (${source.url})`)
+    return fallback(`${err instanceof Error ? err.message : 'it could not be loaded'} (${where})`)
   }
 
   const result = parseStore(raw)
-  if (result.ok) return { store: result.store, notice: null }
-  console.warn(`[store settings] ${source.url} has ${result.errors.length} problem(s):\n- ${result.errors.join('\n- ')}`)
+  if (result.ok) return { store: result.store, showcase, notice: null }
+  console.warn(`[settings] ${where} has ${result.errors.length} problem(s):\n- ${result.errors.join('\n- ')}`)
   const shown = result.errors.slice(0, MAX_ERRORS_SHOWN)
   const more = result.errors.length - shown.length
   return fallback(`${shown.join('; ')}${more > 0 ? `; and ${more} more` : ''}`)
