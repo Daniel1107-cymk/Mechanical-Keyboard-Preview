@@ -10,7 +10,8 @@ create table public.profiles (
   avatar_url text
 );
 
--- A profile appears on first sign-in. The handle never includes the email address.
+-- A profile appears on first sign-in. The handle never includes the email address. The 8 characters of
+-- the user id keep two people with the same name apart (a clash would make the sign-in fail).
 create function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -18,7 +19,7 @@ begin
   values (
     new.id,
     left(lower(regexp_replace(coalesce(new.raw_user_meta_data->>'user_name', new.raw_user_meta_data->>'name', 'maker'), '[^a-zA-Z0-9]+', '-', 'g')), 30)
-      || '-' || left(new.id::text, 4),
+      || '-' || left(new.id::text, 8),
     new.raw_user_meta_data->>'avatar_url'
   );
   return new;
@@ -38,7 +39,11 @@ create table public.showcases (
   -- The settings file the editor makes (checked again by the viewer when it opens it).
   config jsonb not null check (jsonb_typeof(config) = 'object' and octet_length(config::text) < 200000),
   -- A few words about each keyboard for the gallery cards, so the list never loads whole configs.
-  summary jsonb not null default '{}' check (octet_length(summary::text) < 4000),
+  summary jsonb not null default '{}' check (
+    octet_length(summary::text) < 4000
+    and jsonb_typeof(summary) = 'object'
+    and coalesce(jsonb_typeof(summary->'keyboards'), 'array') = 'array'
+  ),
   hidden boolean not null default false, -- set by the site owner from the dashboard
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -48,8 +53,12 @@ create index showcases_newest on public.showcases (created_at desc) where not hi
 
 create function public.showcases_before_write() returns trigger language plpgsql as $$
 begin
-  if tg_op = 'INSERT' and (select count(*) from public.showcases where owner = new.owner) >= 20 then
-    raise exception 'You can publish up to 20 showcases. Delete one first.';
+  if tg_op = 'INSERT' then
+    -- One publish at a time per person, so two sent together can't both slip under the limit.
+    perform pg_advisory_xact_lock(hashtextextended(new.owner::text, 0));
+    if (select count(*) from public.showcases where owner = new.owner) >= 20 then
+      raise exception 'You can publish up to 20 showcases. Delete one first.';
+    end if;
   end if;
   new.updated_at = now();
   return new;

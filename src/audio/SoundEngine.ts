@@ -60,6 +60,8 @@ class SoundEngine {
   private master: GainNode | null = null
   private pack: SoundPack | null = null
   private packRequest = 0
+  /** Which switch's sounds are loaded or loading, so an equal switch doesn't load them again. */
+  private packKey = ''
   private lastIndex = new Map<string, number>()
   private volume = 0.8
   private muted = false
@@ -94,6 +96,10 @@ class SoundEngine {
   }
 
   async setSwitch(sw: SwitchDef) {
+    // The editor's preview sends a fresh copy of the same switch after every edit.
+    const key = `${sw.id}:${sw.soundPack}`
+    if (key === this.packKey) return
+    this.packKey = key
     const request = ++this.packRequest
     this.setStatus({ source: 'loading' })
     const recorded = await loadRecordedPack(`${SOUNDS_URL}${sw.soundPack}/`)

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ShowcaseSummary } from '../config/summary'
 import { supabase } from '../lib/supabase'
 import { SiteNav } from '../ui/SiteNav'
@@ -8,6 +8,7 @@ interface Card {
   title: string
   description: string
   summary: unknown
+  created_at: string
   profiles: { handle: string } | null
 }
 
@@ -33,6 +34,7 @@ export function Gallery() {
   const [more, setMore] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const latest = useRef(0)
 
   // Wait for the person to stop typing before asking the server.
   useEffect(() => {
@@ -41,29 +43,34 @@ export function Gallery() {
   }, [query])
 
   const load = useCallback(
-    async (from: number) => {
+    /** The newest showcases, or with `before` the ones published before that time (the next page). */
+    async (before?: string) => {
       if (!supabase) return
+      const request = ++latest.current
       setLoading(true)
       setError(null)
       let q = supabase
         .from('showcases')
-        .select('slug, title, description, summary, profiles(handle)')
+        .select('slug, title, description, summary, created_at, profiles(handle)')
         .eq('hidden', false)
         .order('created_at', { ascending: false })
-        .range(from, from + PAGE - 1)
+        .limit(PAGE)
+      // Paging by time rather than position, so a showcase published meanwhile can't repeat or skip a card.
+      if (before) q = q.lt('created_at', before)
       // % and _ are wildcards in a LIKE search; searching for them literally is not useful.
       if (search) q = q.ilike('title', `%${search.replace(/[%_\\]/g, '')}%`)
       const { data, error: failed } = await q
+      if (request !== latest.current) return // a newer search answered, or will
       setLoading(false)
       if (failed) return setError(failed.message)
       const rows = (data ?? []) as unknown as Card[]
-      setCards((prev) => (from === 0 ? rows : [...prev, ...rows]))
+      setCards((prev) => (before ? [...prev, ...rows] : rows))
       setMore(rows.length === PAGE)
     },
     [search],
   )
 
-  useEffect(() => void load(0), [load])
+  useEffect(() => void load(), [load])
 
   return (
     <div className="h-full overflow-y-auto text-stone-900">
@@ -124,7 +131,7 @@ export function Gallery() {
               <button
                 type="button"
                 disabled={loading}
-                onClick={() => void load(cards.length)}
+                onClick={() => void load(cards.at(-1)?.created_at)}
                 className="mt-6 rounded-lg bg-stone-900/5 px-4 py-2 text-sm font-medium hover:bg-stone-900/10 disabled:opacity-50"
               >
                 {loading ? 'Loading…' : 'Show more'}

@@ -10,7 +10,8 @@ Showcases are stored in a free [Supabase](https://supabase.com) project.
    (Project Settings → API). The anon key is meant to be public. Never put the `service_role`
    key in this repo or the site.
 2. **Create the tables.** Open the SQL editor, paste [supabase/schema.sql](../supabase/schema.sql)
-   and run it. It also sets who may read and change what.
+   and run it. It also sets who may read and change what. Already ran an older copy? Run
+   [supabase/upgrade-2026-12.sql](../supabase/upgrade-2026-12.sql) once instead.
 3. **Turn on sign-in.** Authentication → Providers: enable GitHub and Google. Each needs a client
    ID and secret from that provider (GitHub: Settings → Developer settings → OAuth Apps; Google:
    Google Cloud console → Credentials). Their callback address is shown on the provider's page in

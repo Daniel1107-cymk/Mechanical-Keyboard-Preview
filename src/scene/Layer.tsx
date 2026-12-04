@@ -37,6 +37,12 @@ function applyLook(root: THREE.Object3D, look: Look) {
   })
 }
 
+/** Move `value` part of the way to `target`, landing on it once the difference can't be seen. */
+const approach = (value: number, target: number, ease: number) => {
+  const next = value + (target - value) * ease
+  return Math.abs(target - next) < 0.001 ? target : next
+}
+
 const smoothstep = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
   return t * t * (3 - 2 * t)
@@ -59,6 +65,8 @@ export function Layer({ id, index, y, labelY, children }: LayerProps) {
   const group = useRef<THREE.Group>(null)
   const label = useRef<HTMLButtonElement>(null)
   const look = useRef<Look>({ glow: 0, opacity: 1 }).current
+  /** What the materials show now (new materials start unlit and opaque), so a settled layer is left alone. */
+  const shown = useRef<Look>({ glow: 0, opacity: 1 }).current
 
   useFrame((_, dt) => {
     const g = group.current
@@ -69,9 +77,13 @@ export function Layer({ id, index, y, labelY, children }: LayerProps) {
     const { hoveredPart, selectedPart } = useBuildStore.getState()
     const faded = selectedPart !== null && selectedPart !== id
     const ease = 1 - Math.exp(-dt * 12)
-    look.glow += ((hoveredPart === id ? 1 : 0) - look.glow) * ease
-    look.opacity += ((faded ? FADED_OPACITY : 1) - look.opacity) * ease
-    applyLook(g, look)
+    look.glow = approach(look.glow, hoveredPart === id ? 1 : 0, ease)
+    look.opacity = approach(look.opacity, faded ? FADED_OPACITY : 1, ease)
+    if (look.glow !== shown.glow || look.opacity !== shown.opacity) {
+      applyLook(g, look)
+      shown.glow = look.glow
+      shown.opacity = look.opacity
+    }
 
     const el = label.current
     if (el) {
