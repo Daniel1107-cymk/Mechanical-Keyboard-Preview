@@ -11,6 +11,7 @@ interface Card {
 }
 
 const PAGE = 24
+const LAYOUT_LABEL: Record<string, string> = { '60': '60%', '65': '65%', '75': '75%', tkl: 'TKL', full: 'Full size' }
 
 export function Gallery() {
   const [cards, setCards] = useState<Card[]>([])
@@ -53,8 +54,8 @@ export function Gallery() {
 
   return (
     <div className="h-full overflow-y-auto text-stone-900">
-      <header className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 pt-6">
-        <h1 className="mr-auto text-2xl font-semibold tracking-tight">Keyboard Showcase</h1>
+      <header className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-6">
+        <h1 className="w-full text-2xl sm:mr-auto sm:w-auto font-semibold tracking-tight">Keyboard Showcase</h1>
         <a href="view" className="text-sm text-stone-600 underline">
           Try the 3D viewer
         </a>
@@ -63,7 +64,7 @@ export function Gallery() {
         </a>
       </header>
       <main className="mx-auto max-w-5xl px-4 pb-16">
-        <p className="mt-2 max-w-xl text-sm text-stone-600">
+        <p className="mt-3 max-w-xl text-sm leading-relaxed text-stone-600">
           Mechanical keyboard builds from the community. Open one to take it apart in 3D, change its switches and hear how
           it sounds.
         </p>
@@ -87,12 +88,12 @@ export function Gallery() {
                 <li key={c.slug}>
                   <a
                     href={`view?s=${encodeURIComponent(c.slug)}`}
-                    className="block h-full rounded-2xl bg-white/80 p-4 ring-1 ring-stone-900/5 transition-shadow hover:shadow-md"
+                    className="block h-full rounded-2xl bg-white/80 p-5 ring-1 ring-stone-900/5 transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
                   >
                     <h2 className="font-semibold">{c.title}</h2>
-                    <p className="text-xs text-stone-500">by @{c.profiles?.handle ?? 'someone'}</p>
-                    {c.description && <p className="mt-2 line-clamp-3 text-sm text-stone-600">{c.description}</p>}
-                    <ul className="mt-3 space-y-1">
+                    <p className="mt-0.5 truncate text-xs text-stone-500">by @{c.profiles?.handle ?? 'someone'}</p>
+                    {c.description && <p className="mt-3 line-clamp-3 text-sm text-stone-600">{c.description}</p>}
+                    <ul className="mt-4 space-y-1.5 border-t border-stone-900/10 pt-3">
                       {(c.summary.keyboards ?? []).map((k, i) => (
                         <li key={i} className="flex items-center gap-2 text-xs text-stone-700">
                           <span
@@ -100,7 +101,7 @@ export function Gallery() {
                             style={{ background: /^#[0-9a-f]{6}$/i.test(k.caseColor) ? k.caseColor : '#ccc' }}
                           />
                           <span className="truncate">{k.name}</span>
-                          <span className="ml-auto shrink-0 text-stone-400">{k.layout}</span>
+                          <span className="ml-auto shrink-0 text-stone-500">{LAYOUT_LABEL[k.layout] ?? k.layout}</span>
                         </li>
                       ))}
                     </ul>
