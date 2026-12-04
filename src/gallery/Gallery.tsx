@@ -7,12 +7,24 @@ interface Card {
   slug: string
   title: string
   description: string
-  summary: Partial<ShowcaseSummary>
+  summary: unknown
   profiles: { handle: string } | null
 }
 
+type SummaryKeyboard = ShowcaseSummary['keyboards'][number]
+
 const PAGE = 24
 const LAYOUT_LABEL: Record<string, string> = { '60': '60%', '65': '65%', '75': '75%', tkl: 'TKL', full: 'Full size' }
+
+/** The card's keyboards. A summary can be written straight to the database, so anything malformed is skipped instead of breaking the page. */
+function keyboardsOf(summary: unknown): SummaryKeyboard[] {
+  const list = (summary as { keyboards?: unknown } | null)?.keyboards
+  if (!Array.isArray(list)) return []
+  return list.filter(
+    (k): k is SummaryKeyboard =>
+      typeof k?.name === 'string' && typeof k.layout === 'string' && typeof k.caseColor === 'string',
+  )
+}
 
 export function Gallery() {
   const [cards, setCards] = useState<Card[]>([])
@@ -90,7 +102,7 @@ export function Gallery() {
                     <p className="mt-0.5 truncate text-xs text-stone-500">by @{c.profiles?.handle ?? 'someone'}</p>
                     {c.description && <p className="mt-3 line-clamp-3 text-sm text-stone-600">{c.description}</p>}
                     <ul className="mt-4 space-y-1.5 border-t border-stone-900/10 pt-3">
-                      {(c.summary.keyboards ?? []).map((k, i) => (
+                      {keyboardsOf(c.summary).map((k, i) => (
                         <li key={i} className="flex items-center gap-2 text-xs text-stone-700">
                           <span
                             className="h-3 w-3 shrink-0 rounded-full ring-1 ring-stone-900/20"

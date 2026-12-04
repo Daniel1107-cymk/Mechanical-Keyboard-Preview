@@ -4,7 +4,7 @@ import { parseStore } from '../config/schema'
 import { SiteNav } from '../ui/SiteNav'
 import { BrandForm } from './BrandForm'
 import { ProductForm } from './ProductForm'
-import { clearDraft, loadDraft, newStore, saveDraft, type Raw } from './draft'
+import { loadDraft, newStore, saveDraft, type Raw } from './draft'
 import { Button, inputClass } from './fields'
 import { LibraryForm } from './LibraryForm'
 import { PublishPanel, type Linked } from './PublishPanel'
@@ -73,15 +73,18 @@ export function Editor() {
     return () => clearTimeout(t)
   }, [raw])
 
-  // The JSON view shows the settings as text; refresh it when the settings change from elsewhere.
+  // The JSON view shows the settings as text; refresh it when the settings change from elsewhere (the File
+  // menu, a published showcase), but not after typing in it, which would reformat the text under the cursor.
+  const typedRaw = useRef<Raw | null>(null)
   useEffect(() => {
-    if (step === 'json') {
-      setJsonText(JSON.stringify(raw, null, 2))
-      setJsonError(null)
+    if (step !== 'json') {
+      typedRaw.current = null
+      return
     }
-    // only when opening the tab or when the form side changed the settings
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, raw === undefined])
+    if (raw === typedRaw.current) return
+    setJsonText(JSON.stringify(raw, null, 2))
+    setJsonError(null)
+  }, [step, raw])
 
   // The preview tells us when it is ready; then it is sent the settings, and again after every edit.
   useEffect(() => {
@@ -111,7 +114,11 @@ export function Editor() {
     setTimeout(() => setMessage((m) => (m === text ? null : m)), 3500)
   }
 
+  /** Swap what is being edited for something else, after asking: the draft is saved over a moment later. */
   const replaceAll = (next: Raw, text: string, link: Linked | null = null) => {
+    if (!untouched && !window.confirm('Replace the showcase you are editing? Anything you have not published or downloaded will be lost.')) {
+      return
+    }
     setRaw(next)
     setLinked(link)
     setSelected(0)
@@ -345,6 +352,7 @@ export function Editor() {
                   try {
                     const parsed = JSON.parse(e.target.value)
                     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('should be an object')
+                    typedRaw.current = parsed
                     setRaw(parsed)
                     setJsonError(null)
                   } catch (err) {
@@ -425,10 +433,7 @@ export function Editor() {
         <button
           type="button"
           className="underline"
-          onClick={() => {
-            clearDraft()
-            replaceAll(newStore(), 'a new empty showcase')
-          }}
+          onClick={() => replaceAll(newStore(), 'a new empty showcase')}
         >
           Discard the saved draft
         </button>
