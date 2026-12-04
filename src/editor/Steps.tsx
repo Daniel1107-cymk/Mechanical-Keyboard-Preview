@@ -38,7 +38,7 @@ export function Steps({ current, errors, onSelect }: Props) {
               aria-current={current === s.id ? 'step' : undefined}
               className="flex w-full flex-col items-start gap-0.5 rounded-lg px-2.5 py-1.5 text-left text-stone-600 hover:bg-stone-900/5 aria-[current=step]:bg-white aria-[current=step]:text-stone-900 aria-[current=step]:shadow-sm"
             >
-              <span className="flex items-center gap-1.5 font-medium">
+              <span className="flex items-center gap-1.5 whitespace-nowrap font-medium">
                 <span className="flex h-4 w-4 items-center justify-center rounded-full bg-stone-900/10 text-[10px]">{i + 1}</span>
                 {s.label}
                 {withProblems.has(s.id) && (
