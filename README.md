@@ -1,47 +1,39 @@
-# Keyboard Preview
+# Keyboard Showcase
 
-Explore a mechanical keyboard in 3D and hear it as you type.
+A free home for the mechanical keyboard community. Build a showcase (a small collection of
+keyboards) in the editor, publish it, and anyone can open it in 3D, take it apart and hear it.
 
-- **Type to hear it:** physical keys, clicks or taps press the 3D keys and play the switch's sound.
-- **Take it apart:** the layers separate, and clicking one explains what it does.
-- **Customize:** switch type, keycap set and case colour, saved in the page link for sharing
-  (e.g. `?switch=blue&caps=midnight&case=27324a`).
-- **Switch close-up:** a single switch you can press in slow motion, cut open or see-through,
-  with a force graph.
+- **Gallery:** `index.html` lists published showcases, newest first, with search.
+- **Viewer:** `view.html?s=<showcase>` opens one. Type to hear it, take it apart, switch the switches,
+  keycaps and case colour, and share the build in the page link
+  (e.g. `?s=my-keys&switch=blue&caps=midnight&case=27324a`). A switch close-up shows one switch in
+  slow motion with a force graph.
+- **Editor:** `editor.html` builds a showcase with a live preview. Sign in with GitHub or Google to
+  publish, change or delete your showcases. Downloading the file works without an account.
+- **Moderation:** showcases go live at once; signed-in people can report one, and the site owner
+  hides it from the Supabase dashboard.
 
-## Store settings
+Setting up the community backend (a free Supabase project) is in [docs/community.md](docs/community.md).
+Without it the site still opens: the viewer shows the demo, the editor works offline, and the gallery
+says it isn't connected.
 
-What the viewer shows (keyboards, switches, keycap sets, case colours, wording) comes from a settings
-file. With no extra parameters the built-in demo ([src/config/demo.json](src/config/demo.json)) is used.
+## What a showcase contains
 
-- `?store=example` loads `public/stores/example.json`, a sample with two keyboards, a store-made
-  switch and keycap set, restricted colours and custom part wording. Copy it as a starting point.
-- `?config=/stores/example.json` loads a settings file by path. A file on another site is refused
-  (otherwise anyone could send a link that shows their own keyboards and buy links under this
-  address), except in development, or if its origin is listed when the site is built:
-  `VITE_ALLOWED_CONFIG_ORIGINS=https://cdn.example.com npm run build`.
+A showcase is a settings file: one or more keyboards, each with a layout, the switches, keycap sets
+and case colours it offers, and its own part descriptions. With no `?s=` the built-in demo
+([src/config/demo.json](src/config/demo.json)) is shown; `?store=example` opens
+`public/stores/example.json`, a sample that uses everything below.
 
-### Editor and setup
+A file can have a `library` defined once and reused by every keyboard: `switches` (name, type,
+colours, `actuationForce`, `bottomOutForce`, `maker`, `soundPack`), `keycapSets`, and `partChoices`
+for `plate`, `plateFoam`, `bottomFoam`, `pcb` and `caseFinish` (each version has a name, description,
+optional colour, `metalness`, `roughness`, `pitch`). A keyboard lists the ids it offers and may
+preselect with `defaults.parts`. `partText` (whole showcase, and per keyboard) rewrites the part
+cards. Part picks go in the share link (`plate=`, `plateFoam=`, `bottomFoam=`, `pcb=`, `finish=`).
+The editor's **Library** tab covers all of it.
 
-`/editor.html` is a form-based editor with a live preview that checks the settings as you type and
-downloads the file. [docs/store-setup.md](docs/store-setup.md) is the checklist for onboarding a store.
-
-### The store's own switches, parts and wording
-
-A settings file can have a `library` that the store defines once and every keyboard reuses:
-`switches` (name, type, colours, `actuationForce`, `bottomOutForce`, `maker`, `soundPack` or
-`soundUrl`), `keycapSets`, and `partChoices` for `plate`, `plateFoam`, `bottomFoam`, `pcb` and
-`caseFinish` (each version has a name, description, optional colour, `metalness`, `roughness`,
-`pitch`). A keyboard lists the ids it offers (`switches`, `partChoices`) and may preselect with
-`defaults.parts`. `partText` (store-wide, and per keyboard) rewrites the part cards. Shoppers' part
-picks go in links (`plate=`, `plateFoam=`, `bottomFoam=`, `pcb=`, `finish=`), host messages and Buy
-placeholders. The editor's **Library** tab covers all of it; `public/stores/example.json` shows it.
-
-### Branding, Buy button and embedding
-
-`brand` sets the store's name, logo, accent colour, page title and whether the intro card shows;
-each keyboard can have a `buy` link. To put the viewer in a store's page and receive its events,
-see [docs/embedding.md](docs/embedding.md).
+Because strangers write these files, they can't make the viewer load anything from other sites:
+there are no logo, audio or link fields.
 
 ### Layouts
 
@@ -63,26 +55,20 @@ npm run build      # production build into dist/
 npm run preview    # serve the production build locally to check it
 ```
 
-## Publishing
+## Hosting the site
 
-The site is fully static: `npm run build` produces a `dist/` folder that any static host can serve.
-No server, database or environment variables are needed.
-
-- **Netlify Drop (quickest, no account setup beyond sign-in):** run `npm run build`, then drag the
-  `dist` folder onto <https://app.netlify.com/drop>.
-- **Vercel or Netlify from GitHub (updates on every push):** push this folder to a GitHub repository,
-  import it in Vercel or Netlify, and keep the detected defaults (build command `npm run build`,
-  output folder `dist`).
-- **A sub-folder of a site (e.g. GitHub Pages at `/keyboard-preview/`):** build with
-  `npx vite build --base=/keyboard-preview/` so files and sounds load from the right path.
+`npm run build` produces a static `dist/` folder for any static host (Netlify, Vercel, Cloudflare
+Pages, GitHub Pages). Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the host's build
+settings (see [docs/community.md](docs/community.md)). For a sub-folder such as GitHub Pages at
+`/keyboard-preview/`, build with `npx vite build --base=/keyboard-preview/`.
 
 ## Adding real typing sounds
 
 Until recordings are added, each switch plays placeholder sounds generated in code.
 To use real recordings, put them in `public/sounds/<pack>/` with a `manifest.json`.
 `<pack>` is the switch's `soundPack` in `src/data/switches.ts` (`red`, `brown`, `blue`, `cream`). A
-store-made switch can point at any folder with `soundUrl` (a full address) or `soundPack`; the
-editor's Library tab can check a folder and make its `manifest.json`.
+switch in a showcase uses the pack named by its `soundPack`; a pack that doesn't exist plays the
+placeholder sounds.
 
 ```
 public/sounds/brown/
