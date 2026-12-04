@@ -385,7 +385,7 @@ export function Editor() {
           <iframe
             ref={frame}
             title="Live preview"
-            src={`${import.meta.env.BASE_URL}view.html?preview=1`}
+            src={`${import.meta.env.BASE_URL}view?preview=1`}
             className="h-[40rem] w-full flex-none border-0 lg:h-auto lg:min-h-0 lg:flex-1"
           />
           <div className="border-t border-stone-900/10 bg-white/70 px-4 py-2" aria-live="polite">

@@ -31,7 +31,7 @@ interface Props {
 const slugBase = (title: string) =>
   title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'showcase'
 
-const viewUrl = (slug: string) => new URL(`view.html?s=${encodeURIComponent(slug)}`, window.location.href).toString()
+const viewUrl = (slug: string) => new URL(`view?s=${encodeURIComponent(slug)}`, window.location.href).toString()
 
 export function PublishPanel({ raw, result, linked, onOpen, onLink }: Props) {
   const session = useSession()

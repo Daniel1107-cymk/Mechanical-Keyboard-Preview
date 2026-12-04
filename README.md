@@ -3,12 +3,12 @@
 A free home for the mechanical keyboard community. Build a showcase (a small collection of
 keyboards) in the editor, publish it, and anyone can open it in 3D, take it apart and hear it.
 
-- **Gallery:** `index.html` lists published showcases, newest first, with search.
-- **Viewer:** `view.html?s=<showcase>` opens one. Type to hear it, take it apart, switch the switches,
+- **Gallery:** `/` lists published showcases, newest first, with search.
+- **Viewer:** `/view?s=<showcase>` opens one. Type to hear it, take it apart, switch the switches,
   keycaps and case colour, and share the build in the page link
   (e.g. `?s=my-keys&switch=blue&caps=midnight&case=27324a`). A switch close-up shows one switch in
   slow motion with a force graph.
-- **Editor:** `editor.html` builds a showcase with a live preview. Sign in with GitHub or Google to
+- **Editor:** `/editor` builds a showcase with a live preview. Sign in with GitHub or Google to
   publish, change or delete your showcases. Downloading the file works without an account.
 - **Moderation:** showcases go live at once; signed-in people can report one, and the site owner
   hides it from the Supabase dashboard.

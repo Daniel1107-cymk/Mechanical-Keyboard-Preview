@@ -55,10 +55,10 @@ export function Gallery() {
     <div className="h-full overflow-y-auto text-stone-900">
       <header className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 pt-6">
         <h1 className="mr-auto text-2xl font-semibold tracking-tight">Keyboard Showcase</h1>
-        <a href="view.html" className="text-sm text-stone-600 underline">
+        <a href="view" className="text-sm text-stone-600 underline">
           Try the 3D viewer
         </a>
-        <a href="editor.html" className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg">
+        <a href="editor" className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg">
           Publish yours
         </a>
       </header>
@@ -86,7 +86,7 @@ export function Gallery() {
               {cards.map((c) => (
                 <li key={c.slug}>
                   <a
-                    href={`view.html?s=${encodeURIComponent(c.slug)}`}
+                    href={`view?s=${encodeURIComponent(c.slug)}`}
                     className="block h-full rounded-2xl bg-white/80 p-4 ring-1 ring-stone-900/5 transition-shadow hover:shadow-md"
                   >
                     <h2 className="font-semibold">{c.title}</h2>

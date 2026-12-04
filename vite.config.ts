@@ -1,9 +1,20 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+/** Serve /view and /editor from view.html and editor.html while developing or previewing. Static hosts do this themselves. */
+const cleanUrls: Plugin = {
+  name: 'clean-urls',
+  configureServer: (server) => void server.middlewares.use(rewrite),
+  configurePreviewServer: (server) => void server.middlewares.use(rewrite),
+}
+function rewrite(req: { url?: string }, _res: unknown, next: () => void) {
+  req.url = req.url?.replace(/^(\/(?:[^?]*\/)?)(view|editor)(\?|$)/, '$1$2.html$3')
+  next()
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), cleanUrls],
   server: {
     // Let ngrok tunnels reach the dev server (Vite blocks unknown hosts by default). The leading dot
     // allows any subdomain, so a new random tunnel name works without editing this again.
