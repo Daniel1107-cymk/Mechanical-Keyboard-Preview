@@ -4,15 +4,12 @@ import { LAYOUT_IDS, LAYOUT_NAMES } from '../data/layouts/presets'
 import { CUSTOM_PART_IDS, CUSTOM_PART_LABELS, type CustomPartId } from '../data/partChoices'
 import { SWITCHES } from '../data/switches'
 import { entryId, setOrDelete, type Raw } from './draft'
-import { Button, Check, Field, Section, Select, Text, inputClass } from './fields'
-import { PartTextForm, tidyPartText } from './PartTextForm'
+import { Button, Check, Field, ItemCard, Section, Select, Text, inputClass } from './fields'
 
 interface Props {
   product: Raw
-  /** The store's shared switches, keycap sets and part versions. */
+  /** The showcase's shared switches, keycap sets and part versions. */
   library: Raw | undefined
-  /** The store-wide part wording (a keyboard's own wording replaces it). */
-  storePartText: Raw | undefined
   edit: (fn: (product: Raw) => void) => void
   onRemove?: () => void
   onDuplicate: () => void
@@ -34,7 +31,7 @@ function Choices({
   title: string
   list: unknown
   builtIns: { id: string; name: string }[]
-  /** The store's own entries from the Library tab. */
+  /** The showcase's own entries from step 3. */
   yours?: { id: string; name: string }[]
   onToggle: (id: string) => void
 }) {
@@ -45,7 +42,7 @@ function Choices({
       <span className="text-xs font-medium text-stone-700">{title}</span>
       {yours.length > 0 && (
         <>
-          <p className="mt-1 text-[11px] font-medium uppercase tracking-wide text-stone-400">Yours (from the Library tab)</p>
+          <p className="mt-1 text-[11px] font-medium uppercase tracking-wide text-stone-400">Yours (step 3)</p>
           <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1">
             {yours.map((b) => (
               <Check key={b.id} checked={current.includes(b.id)} onChange={() => onToggle(b.id)} label={b.name} />
@@ -61,7 +58,7 @@ function Choices({
       </div>
       {custom.length > 0 && (
         <p className="mt-1 text-[11px] text-stone-500">
-          Written into this keyboard, edit in the JSON tab: {custom.map((c) => (c as Raw).name ?? (c as Raw).id).join(', ')}
+          Written into this keyboard, edit in the advanced JSON view: {custom.map((c) => (c as Raw).name ?? (c as Raw).id).join(', ')}
         </p>
       )}
     </div>
@@ -74,7 +71,7 @@ const libraryEntries = (items: unknown): { id: string; name: string }[] =>
     .filter((e): e is Raw => !!e && typeof e === 'object' && typeof e.id === 'string' && e.id !== '')
     .map((e) => ({ id: e.id, name: e.name || e.id }))
 
-export function ProductForm({ product, library, storePartText, edit, onRemove, onDuplicate }: Props) {
+export function ProductForm({ product, library, edit, onRemove, onDuplicate }: Props) {
   const set = (key: string, value: unknown) => edit((p) => setOrDelete(p, key, value))
   const defaults: Raw = product.defaults ?? {}
   const setDefault = (key: string, value: string) =>
@@ -119,9 +116,18 @@ export function ProductForm({ product, library, storePartText, edit, onRemove, o
   const usingBuiltInColors = !Array.isArray(product.caseColors)
   const caseOptions = (usingBuiltInColors ? CASE_COLORS : colors).filter((c) => c && typeof c.hex === 'string')
 
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+  const choiceSummary = [
+    plural(switchIds.length, 'switch').replace('switchs', 'switches'),
+    plural(capIds.length, 'keycap set'),
+    plural(usingBuiltInColors ? CASE_COLORS.length : colors.length, 'colour'),
+  ].join(' · ')
+  const withChoice = definedParts.filter((part) => Array.isArray(product.partChoices?.[part]) && product.partChoices[part].length > 1).length
+  const partsSummary = withChoice ? plural(withChoice, 'part') + ' with a choice' : 'none yet'
+
   return (
     <div className="space-y-4">
-      <Section title="This keyboard">
+      <Section title="Basics">
         <div className="grid grid-cols-2 gap-3">
           <Field label="Name" hint="Shown in the picker.">
             <Text value={product.name} onChange={(v) => set('name', v)} />
@@ -153,7 +159,8 @@ export function ProductForm({ product, library, storePartText, edit, onRemove, o
         <Check checked={!!product.isoEnter} onChange={(v) => set('isoEnter', v ? true : undefined)} label="ISO layout (L-shaped Enter)" />
       </Section>
 
-      <Section title="What visitors can choose" hint="Tick what this keyboard offers. Unticking everything is not allowed.">
+      <ItemCard title="What visitors can choose" subtitle={choiceSummary}>
+        <p className="text-xs text-stone-500">Tick what this keyboard offers. Unticking everything is not allowed.</p>
         <Choices
           title="Switches"
           list={product.switches}
@@ -212,15 +219,15 @@ export function ProductForm({ product, library, storePartText, edit, onRemove, o
           onChange={(v) => set('allowCustomCaseColor', v ? undefined : false)}
           label="Let visitors pick any colour, not just these"
         />
-      </Section>
+      </ItemCard>
 
-      <Section
-        title="Versions of parts"
-        hint="Let visitors choose between your versions of a part, such as a brass or an aluminium plate. A picker appears when two or more are ticked."
-      >
+      <ItemCard title="Versions of a part" subtitle={partsSummary}>
+        <p className="text-xs text-stone-500">
+          Let visitors choose between your versions of a part, such as a brass or an aluminium plate. A picker appears when two or more are ticked.
+        </p>
         {definedParts.length === 0 ? (
           <p className="text-xs text-stone-500">
-            You haven't added any yet. Add them in the Library tab (plate, foam, PCB or case finish), then tick them here.
+            You haven't added any yet. Add them in step 3, Own parts (plate, foam, PCB or case finish), then tick them here.
           </p>
         ) : (
           definedParts.map((part) => {
@@ -253,9 +260,10 @@ export function ProductForm({ product, library, storePartText, edit, onRemove, o
             )
           })
         )}
-      </Section>
+      </ItemCard>
 
-      <Section title="Starting choices" hint="What a shopper sees first. Leave blank to start with the first of each.">
+      <ItemCard title="Starting choices" subtitle="what visitors see first">
+        <p className="text-xs text-stone-500">Leave blank to start with the first of each.</p>
         <div className="grid grid-cols-3 gap-3">
           <Field label="Switch">
             <Select
@@ -279,24 +287,7 @@ export function ProductForm({ product, library, storePartText, edit, onRemove, o
             />
           </Field>
         </div>
-      </Section>
-
-      <Section
-        title="Descriptions for this keyboard"
-        hint="Change the wording on the part cards just for this keyboard. Empty fields use the store-wide wording, then the usual text."
-      >
-        <PartTextForm
-          value={product.partText}
-          fallback={storePartText}
-          edit={(fn) =>
-            edit((p) => {
-              p.partText ??= {}
-              fn(p.partText)
-              tidyPartText(p)
-            })
-          }
-        />
-      </Section>
+      </ItemCard>
 
       <div className="flex gap-2">
         <Button onClick={onDuplicate}>Duplicate this keyboard</Button>

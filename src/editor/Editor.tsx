@@ -4,10 +4,11 @@ import { parseStore } from '../config/schema'
 import { BrandForm } from './BrandForm'
 import { ProductForm } from './ProductForm'
 import { clearDraft, loadDraft, newStore, saveDraft, type Raw } from './draft'
-import { Button, Section, inputClass } from './fields'
+import { Button, inputClass } from './fields'
 import { LibraryForm } from './LibraryForm'
-import { PartTextForm, tidyPartText } from './PartTextForm'
 import { PublishPanel, type Linked } from './PublishPanel'
+import { Steps, neighbours, type Step } from './Steps'
+import { WordingForm } from './WordingForm'
 
 const PREVIEW_DELAY_MS = 400
 
@@ -38,7 +39,9 @@ const fileNameFor = (raw: Raw) =>
 
 export function Editor() {
   const [raw, setRaw] = useState<Raw>(() => loadDraft() ?? newStore())
-  const [tab, setTab] = useState<'form' | 'library' | 'publish' | 'json'>('form')
+  const [step, setStep] = useState<Step>('showcase')
+  const [showProblems, setShowProblems] = useState(false)
+  const fileMenu = useRef<HTMLDetailsElement>(null)
   const [linked, setLinked] = useState<Linked | null>(loadLink)
   const [selected, setSelected] = useState(0)
   const [jsonText, setJsonText] = useState('')
@@ -69,15 +72,15 @@ export function Editor() {
     return () => clearTimeout(t)
   }, [raw])
 
-  // The JSON tab shows the settings as text; refresh it when the settings change from elsewhere.
+  // The JSON view shows the settings as text; refresh it when the settings change from elsewhere.
   useEffect(() => {
-    if (tab === 'json') {
+    if (step === 'json') {
       setJsonText(JSON.stringify(raw, null, 2))
       setJsonError(null)
     }
     // only when opening the tab or when the form side changed the settings
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, raw === undefined])
+  }, [step, raw === undefined])
 
   // The preview tells us when it is ready; then it is sent the settings, and again after every edit.
   useEffect(() => {
@@ -141,7 +144,7 @@ export function Editor() {
       await navigator.clipboard.writeText(JSON.stringify(raw, null, 2))
       note('Copied the settings.')
     } catch {
-      note("Couldn't copy. Use the JSON tab and copy from there.")
+      note("Couldn't copy. Use the advanced JSON view and copy from there.")
     }
   }
 
@@ -156,27 +159,62 @@ export function Editor() {
   }
 
   const errors = result.ok ? [] : result.errors
+  const untouched = JSON.stringify(raw) === JSON.stringify(newStore())
+  const { prev, next } = neighbours(step)
+
+  /** Run a file action and close the File menu. */
+  const fromMenu = (fn: () => void) => () => {
+    if (fileMenu.current) fileMenu.current.open = false
+    fn()
+  }
+  const loadExample = async () => {
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}stores/example.json`)
+      importText(await res.text(), 'the example')
+    } catch {
+      note("Couldn't load the example.")
+    }
+  }
+  const menuItem = 'block w-full rounded-md px-3 py-1.5 text-left text-xs text-stone-800 hover:bg-stone-900/5 disabled:opacity-40'
 
   return (
     <div className="flex min-h-full flex-col bg-[#f4f2ee] text-stone-900 lg:h-full">
       <header className="flex flex-wrap items-center gap-2 border-b border-stone-900/10 bg-white/70 px-4 py-2.5">
-        <h1 className="mr-auto text-base font-semibold">Showcase editor</h1>
+        <h1 className="text-base font-semibold">Showcase editor</h1>
+        <span className="mr-auto hidden text-xs text-stone-500 sm:inline">Saved in this browser as you type</span>
         {message && <span role="status" className="text-xs text-stone-600">{message}</span>}
-        <Button onClick={() => replaceAll(newStore(), 'a new empty file')}>New</Button>
-        <Button onClick={() => replaceAll(structuredClone(demoJson) as Raw, 'the demo settings')}>Start from the demo</Button>
-        <Button
-          onClick={async () => {
-            try {
-              const res = await fetch(`${import.meta.env.BASE_URL}stores/example.json`)
-              importText(await res.text(), 'the example store')
-            } catch {
-              note("Couldn't load the example store.")
-            }
-          }}
-        >
-          Start from the example
-        </Button>
-        <Button onClick={() => fileInput.current?.click()}>Open a file…</Button>
+        <details ref={fileMenu} className="relative">
+          <summary className="cursor-pointer list-none rounded-lg bg-stone-900/5 px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-900/10">
+            File ▾
+          </summary>
+          <div className="absolute right-0 z-20 mt-1 w-56 rounded-xl bg-white p-1 shadow-lg ring-1 ring-stone-900/10">
+            <button type="button" className={menuItem} onClick={fromMenu(() => replaceAll(newStore(), 'a new empty showcase'))}>
+              New empty showcase
+            </button>
+            <button type="button" className={menuItem} onClick={fromMenu(() => void loadExample())}>
+              Start from the example
+            </button>
+            <button type="button" className={menuItem} onClick={fromMenu(() => replaceAll(structuredClone(demoJson) as Raw, 'the demo'))}>
+              Start from the demo
+            </button>
+            <button type="button" className={menuItem} onClick={fromMenu(() => fileInput.current?.click())}>
+              Open a file…
+            </button>
+            <hr className="my-1 border-stone-900/10" />
+            <button type="button" className={menuItem} onClick={fromMenu(() => void copy())}>
+              Copy the settings
+            </button>
+            <button
+              type="button"
+              className={menuItem}
+              disabled={!result.ok}
+              title={result.ok ? undefined : 'Fix the problems first'}
+              onClick={fromMenu(download)}
+            >
+              Download the file
+            </button>
+          </div>
+        </details>
         <input
           ref={fileInput}
           type="file"
@@ -188,31 +226,94 @@ export function Editor() {
             e.target.value = ''
           }}
         />
-        <Button onClick={copy}>Copy</Button>
-        <Button primary onClick={download} disabled={!result.ok} title={result.ok ? undefined : 'Fix the problems first'}>
-          Download
+        <Button primary onClick={() => setStep('publish')}>
+          Publish
         </Button>
       </header>
 
       <div className="grid flex-1 grid-cols-1 lg:min-h-0 lg:grid-cols-[minmax(0,34rem)_1fr]">
         <div className="p-4 lg:min-h-0 lg:overflow-y-auto">
-          <div role="tablist" className="mb-3 flex gap-1 rounded-lg bg-stone-900/5 p-0.5 text-xs">
-            {(['form', 'library', 'publish', 'json'] as const).map((t) => (
-              <button
-                key={t}
-                role="tab"
-                aria-selected={tab === t}
-                onClick={() => setTab(t)}
-                className="flex-1 rounded-md px-3 py-1.5 font-medium text-stone-600 aria-selected:bg-white aria-selected:text-stone-900 aria-selected:shadow-sm"
-              >
-                {t === 'form' ? 'Keyboards' : t === 'library' ? 'Library' : t === 'publish' ? 'Publish' : 'JSON'}
-              </button>
-            ))}
-          </div>
+          {step !== 'json' && <Steps current={step} errors={errors} onSelect={setStep} />}
 
-          {tab === 'library' ? (
-            <LibraryForm raw={raw} edit={edit} />
-          ) : tab === 'publish' ? (
+          {step === 'showcase' && (
+            <div className="space-y-4">
+              <BrandForm raw={raw} edit={edit} />
+              {untouched && (
+                <div className="rounded-2xl bg-white/70 p-4 text-sm text-stone-600 ring-1 ring-stone-900/5">
+                  <p className="font-medium text-stone-800">Not sure where to begin?</p>
+                  <p className="mt-0.5 text-xs">Start from a finished showcase and change it.</p>
+                  <div className="mt-2">
+                    <Button onClick={() => void loadExample()}>Start from the example</Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {step === 'keyboards' && (
+            <div>
+              <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                {products.map((p, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setSelected(i)}
+                    aria-pressed={i === index}
+                    className="rounded-lg bg-stone-900/5 px-3 py-1.5 text-xs font-medium text-stone-700 aria-pressed:bg-accent aria-pressed:text-accent-fg"
+                  >
+                    {p.name || p.id || `Keyboard ${i + 1}`}
+                  </button>
+                ))}
+                <Button onClick={addProduct}>Add a keyboard</Button>
+              </div>
+              {products[index] ? (
+                <ProductForm
+                  key={index}
+                  product={products[index]}
+                  library={raw.library}
+                  edit={(fn) => edit((d) => fn(d.products[index]))}
+                  onDuplicate={() => {
+                    edit((d) => {
+                      const copy = structuredClone(d.products[index])
+                      copy.id = `${copy.id ?? 'keyboard'}-copy`
+                      copy.name = `${copy.name ?? 'Keyboard'} (copy)`
+                      d.products.splice(index + 1, 0, copy)
+                    })
+                    setSelected(index + 1)
+                  }}
+                  onRemove={
+                    products.length > 1
+                      ? () => {
+                          edit((d) => d.products.splice(index, 1))
+                          setSelected(Math.max(0, index - 1))
+                        }
+                      : undefined
+                  }
+                />
+              ) : (
+                <p className="text-sm text-stone-600">No keyboards yet. Add one above.</p>
+              )}
+            </div>
+          )}
+
+          {step === 'parts' && (
+            <div className="space-y-4">
+              <p className="text-xs text-stone-600">
+                Optional. Make your own switches, keycap sets and versions of a part (like a brass plate) once here. Then tick
+                them on each keyboard in step 2.
+              </p>
+              <LibraryForm raw={raw} edit={edit} />
+            </div>
+          )}
+
+          {step === 'wording' && (
+            <div className="space-y-4">
+              <p className="text-xs text-stone-600">Optional. Write your own text for the part info cards.</p>
+              <WordingForm raw={raw} edit={edit} />
+            </div>
+          )}
+
+          {step === 'publish' && (
             <PublishPanel
               raw={raw}
               result={result}
@@ -220,74 +321,15 @@ export function Editor() {
               onLink={setLinked}
               onOpen={(config, link) => replaceAll(config, 'your published showcase', link)}
             />
-          ) : tab === 'form' ? (
-            <div className="space-y-4">
-              <BrandForm raw={raw} edit={edit} />
-              <Section
-                title="Part descriptions"
-                hint="Your own wording for the part cards, for every keyboard. Empty fields keep the usual text. A keyboard can change them again."
-              >
-                <PartTextForm
-                  value={raw.partText}
-                  edit={(fn) =>
-                    edit((d) => {
-                      d.partText ??= {}
-                      fn(d.partText)
-                      tidyPartText(d)
-                    })
-                  }
-                />
-              </Section>
+          )}
 
-              <div>
-                <div className="mb-2 flex flex-wrap items-center gap-1.5">
-                  {products.map((p, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => setSelected(i)}
-                      aria-pressed={i === index}
-                      className="rounded-lg bg-stone-900/5 px-3 py-1.5 text-xs font-medium text-stone-700 aria-pressed:bg-accent aria-pressed:text-accent-fg"
-                    >
-                      {p.name || p.id || `Keyboard ${i + 1}`}
-                    </button>
-                  ))}
-                  <Button onClick={addProduct}>Add a keyboard</Button>
-                </div>
-                {products[index] ? (
-                  <ProductForm
-                    key={index}
-                    product={products[index]}
-                    library={raw.library}
-                    storePartText={raw.partText}
-                    edit={(fn) => edit((d) => fn(d.products[index]))}
-                    onDuplicate={() => {
-                      edit((d) => {
-                        const copy = structuredClone(d.products[index])
-                        copy.id = `${copy.id ?? 'keyboard'}-copy`
-                        copy.name = `${copy.name ?? 'Keyboard'} (copy)`
-                        d.products.splice(index + 1, 0, copy)
-                      })
-                      setSelected(index + 1)
-                    }}
-                    onRemove={
-                      products.length > 1
-                        ? () => {
-                            edit((d) => d.products.splice(index, 1))
-                            setSelected(Math.max(0, index - 1))
-                          }
-                        : undefined
-                    }
-                  />
-                ) : (
-                  <p className="text-sm text-stone-600">No keyboards yet. Add one above.</p>
-                )}
-              </div>
-            </div>
-          ) : (
+          {step === 'json' && (
             <div>
+              <button type="button" className="mb-2 text-xs underline" onClick={() => setStep('showcase')}>
+                ← Back to the steps
+              </button>
               <p className="mb-2 text-xs text-stone-600">
-                The whole settings file, for anything the other tabs don't cover. Valid changes apply as you type.
+                The whole settings file, for anything the steps don't cover. Valid changes apply as you type.
               </p>
               <textarea
                 aria-label="Settings JSON"
@@ -309,6 +351,24 @@ export function Editor() {
               {jsonError && <p className="mt-1 text-xs text-red-700">Not valid JSON yet: {jsonError}</p>}
             </div>
           )}
+
+          {step !== 'json' && (
+            <div className="mt-6 flex items-center justify-between gap-2">
+              {prev ? <Button onClick={() => setStep(prev.id)}>← {prev.label}</Button> : <span />}
+              {next && (
+                <Button primary onClick={() => setStep(next.id)}>
+                  Next: {next.label} →
+                </Button>
+              )}
+            </div>
+          )}
+          {step !== 'json' && (
+            <p className="mt-4 text-center text-[11px] text-stone-400">
+              <button type="button" className="underline" onClick={() => setStep('json')}>
+                Advanced: edit the JSON
+              </button>
+            </p>
+          )}
         </div>
 
         <div className="flex min-h-[28rem] flex-col border-t border-stone-900/10 lg:border-l lg:border-t-0">
@@ -319,7 +379,7 @@ export function Editor() {
           {previewReady && !result.ok && (
             <div role="alert" className="mx-4 mb-2 rounded-lg bg-amber-100 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-300">
               <strong>The preview is paused.</strong> Your latest changes aren't shown because of {errors.length} problem
-              {errors.length === 1 ? '' : 's'} below. First: {errors[0]}
+              {errors.length === 1 ? '' : 's'}. First: {errors[0]}
             </div>
           )}
           <iframe
@@ -328,21 +388,28 @@ export function Editor() {
             src={`${import.meta.env.BASE_URL}view.html?preview=1`}
             className="h-[40rem] w-full flex-none border-0 lg:h-auto lg:min-h-0 lg:flex-1"
           />
-          <div className="max-h-48 overflow-y-auto border-t border-stone-900/10 bg-white/70 px-4 py-3" aria-live="polite">
+          <div className="border-t border-stone-900/10 bg-white/70 px-4 py-2" aria-live="polite">
             {result.ok ? (
               <p className="text-xs font-medium text-emerald-800">
-                No problems. {result.store.products.length} keyboard{result.store.products.length === 1 ? '' : 's'}, ready to download.
+                No problems. {result.store.products.length} keyboard{result.store.products.length === 1 ? '' : 's'}.
               </p>
             ) : (
               <>
-                <p className="text-xs font-medium text-red-800">
-                  {errors.length} problem{errors.length === 1 ? '' : 's'} to fix before downloading:
-                </p>
-                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-stone-700">
-                  {errors.map((e, i) => (
-                    <li key={i}>{e}</li>
-                  ))}
-                </ul>
+                <button
+                  type="button"
+                  aria-expanded={showProblems}
+                  onClick={() => setShowProblems((v) => !v)}
+                  className="text-xs font-medium text-red-800"
+                >
+                  {errors.length} problem{errors.length === 1 ? '' : 's'} to fix {showProblems ? '▴' : '▾'}
+                </button>
+                {showProblems && (
+                  <ul className="mt-1 max-h-40 list-disc space-y-0.5 overflow-y-auto pl-5 text-xs text-stone-700">
+                    {errors.map((e, i) => (
+                      <li key={i}>{e}</li>
+                    ))}
+                  </ul>
+                )}
               </>
             )}
           </div>
@@ -356,7 +423,7 @@ export function Editor() {
           className="underline"
           onClick={() => {
             clearDraft()
-            replaceAll(newStore(), 'a new empty file')
+            replaceAll(newStore(), 'a new empty showcase')
           }}
         >
           Discard the saved draft
