@@ -25,7 +25,7 @@ export interface PartChoice {
   pitch: number
 }
 
-/** Names shown in the shopper's customizer and in the editor. */
+/** Names shown in the visitor's customizer and in the editor. */
 export const CUSTOM_PART_LABELS: Record<CustomPartId, string> = {
   plate: 'Plate',
   plateFoam: 'Plate foam',

@@ -153,7 +153,7 @@ export function ProductForm({ product, library, storePartText, edit, onRemove, o
         <Check checked={!!product.isoEnter} onChange={(v) => set('isoEnter', v ? true : undefined)} label="ISO layout (L-shaped Enter)" />
       </Section>
 
-      <Section title="What shoppers can choose" hint="Tick what this keyboard offers. Unticking everything is not allowed.">
+      <Section title="What visitors can choose" hint="Tick what this keyboard offers. Unticking everything is not allowed.">
         <Choices
           title="Switches"
           list={product.switches}
@@ -210,13 +210,13 @@ export function ProductForm({ product, library, storePartText, edit, onRemove, o
         <Check
           checked={product.allowCustomCaseColor !== false}
           onChange={(v) => set('allowCustomCaseColor', v ? undefined : false)}
-          label="Let shoppers pick any colour, not just these"
+          label="Let visitors pick any colour, not just these"
         />
       </Section>
 
       <Section
         title="Versions of parts"
-        hint="Let shoppers choose between your versions of a part, such as a brass or an aluminium plate. A picker appears when two or more are ticked."
+        hint="Let visitors choose between your versions of a part, such as a brass or an aluminium plate. A picker appears when two or more are ticked."
       >
         {definedParts.length === 0 ? (
           <p className="text-xs text-stone-500">

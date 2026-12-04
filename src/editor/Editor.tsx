@@ -7,16 +7,39 @@ import { clearDraft, loadDraft, newStore, saveDraft, type Raw } from './draft'
 import { Button, Section, inputClass } from './fields'
 import { LibraryForm } from './LibraryForm'
 import { PartTextForm, tidyPartText } from './PartTextForm'
+import { PublishPanel, type Linked } from './PublishPanel'
 
 const PREVIEW_DELAY_MS = 400
 
-/** A file name from the store's name: "Acme Keys" becomes "acme-keys.json". */
+/** A file name from the showcase's name: "Acme Keys" becomes "acme-keys.json". */
+const LINK_KEY = 'keyboard-preview:editor-showcase'
+
+/** Which published showcase the draft belongs to, kept with the draft in this browser. */
+function loadLink(): Linked | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(LINK_KEY) ?? 'null')
+    return v && typeof v.id === 'string' && typeof v.slug === 'string' ? { id: v.id, slug: v.slug } : null
+  } catch {
+    return null
+  }
+}
+
+function saveLink(link: Linked | null) {
+  try {
+    if (link) localStorage.setItem(LINK_KEY, JSON.stringify(link))
+    else localStorage.removeItem(LINK_KEY)
+  } catch {
+    // storage blocked: the link just won't survive a refresh
+  }
+}
+
 const fileNameFor = (raw: Raw) =>
   `${String(raw.brand?.name ?? 'store').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'store'}.json`
 
 export function Editor() {
   const [raw, setRaw] = useState<Raw>(() => loadDraft() ?? newStore())
-  const [tab, setTab] = useState<'form' | 'library' | 'json'>('form')
+  const [tab, setTab] = useState<'form' | 'library' | 'publish' | 'json'>('form')
+  const [linked, setLinked] = useState<Linked | null>(loadLink)
   const [selected, setSelected] = useState(0)
   const [jsonText, setJsonText] = useState('')
   const [jsonError, setJsonError] = useState<string | null>(null)
@@ -37,6 +60,8 @@ export function Editor() {
       return next
     })
   }, [])
+
+  useEffect(() => saveLink(linked), [linked])
 
   // Keep a draft in the browser.
   useEffect(() => {
@@ -82,8 +107,9 @@ export function Editor() {
     setTimeout(() => setMessage((m) => (m === text ? null : m)), 3500)
   }
 
-  const replaceAll = (next: Raw, text: string) => {
+  const replaceAll = (next: Raw, text: string, link: Linked | null = null) => {
     setRaw(next)
+    setLinked(link)
     setSelected(0)
     setJsonError(null)
     note(text)
@@ -134,7 +160,7 @@ export function Editor() {
   return (
     <div className="flex min-h-full flex-col bg-[#f4f2ee] text-stone-900 lg:h-full">
       <header className="flex flex-wrap items-center gap-2 border-b border-stone-900/10 bg-white/70 px-4 py-2.5">
-        <h1 className="mr-auto text-base font-semibold">Store editor</h1>
+        <h1 className="mr-auto text-base font-semibold">Showcase editor</h1>
         {message && <span role="status" className="text-xs text-stone-600">{message}</span>}
         <Button onClick={() => replaceAll(newStore(), 'a new empty file')}>New</Button>
         <Button onClick={() => replaceAll(structuredClone(demoJson) as Raw, 'the demo settings')}>Start from the demo</Button>
@@ -171,7 +197,7 @@ export function Editor() {
       <div className="grid flex-1 grid-cols-1 lg:min-h-0 lg:grid-cols-[minmax(0,34rem)_1fr]">
         <div className="p-4 lg:min-h-0 lg:overflow-y-auto">
           <div role="tablist" className="mb-3 flex gap-1 rounded-lg bg-stone-900/5 p-0.5 text-xs">
-            {(['form', 'library', 'json'] as const).map((t) => (
+            {(['form', 'library', 'publish', 'json'] as const).map((t) => (
               <button
                 key={t}
                 role="tab"
@@ -179,13 +205,21 @@ export function Editor() {
                 onClick={() => setTab(t)}
                 className="flex-1 rounded-md px-3 py-1.5 font-medium text-stone-600 aria-selected:bg-white aria-selected:text-stone-900 aria-selected:shadow-sm"
               >
-                {t === 'form' ? 'Keyboards' : t === 'library' ? 'Library' : 'JSON'}
+                {t === 'form' ? 'Keyboards' : t === 'library' ? 'Library' : t === 'publish' ? 'Publish' : 'JSON'}
               </button>
             ))}
           </div>
 
           {tab === 'library' ? (
             <LibraryForm raw={raw} edit={edit} />
+          ) : tab === 'publish' ? (
+            <PublishPanel
+              raw={raw}
+              result={result}
+              linked={linked}
+              onLink={setLinked}
+              onOpen={(config, link) => replaceAll(config, 'your published showcase', link)}
+            />
           ) : tab === 'form' ? (
             <div className="space-y-4">
               <BrandForm raw={raw} edit={edit} />

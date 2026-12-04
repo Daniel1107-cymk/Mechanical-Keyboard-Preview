@@ -1,5 +1,5 @@
-// The settings being edited are plain JSON (the same shape as a store's file). They are kept in the
-// browser so a refresh doesn't lose work. Nothing is sent anywhere.
+// The settings being edited are plain JSON (the same shape as a showcase's settings file). They are kept in the
+// browser so a refresh doesn't lose work. Nothing is sent anywhere until you publish.
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Raw = Record<string, any>
@@ -35,7 +35,7 @@ export function clearDraft() {
 /** A fresh file with one keyboard, ready to edit. */
 export const newStore = (): Raw => ({
   version: 1,
-  brand: { name: 'My Keyboard Store' },
+  brand: { name: 'My keyboards' },
   products: [{ id: 'my-keyboard', name: 'My keyboard', layout: 'tkl' }],
 })
 

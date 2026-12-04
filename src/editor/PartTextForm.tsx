@@ -7,13 +7,13 @@ interface Props {
   value: Raw | undefined
   /** Change it; the object passed to the callback is created if it didn't exist and removed again if it ends up empty. */
   edit: (fn: (partText: Raw) => void) => void
-  /** Text to show as the placeholder when a field is empty (what shoppers see without this wording). */
+  /** Text to show as the placeholder when a field is empty (what visitors see without this wording). */
   fallback?: Raw
 }
 
 const ORDER = ['caseTop', 'keycaps', 'switches', 'plate', 'plateFoam', 'pcb', 'bottomFoam', 'caseBottom'] as const
 
-/** Words shoppers see on each part's card. Empty fields keep the usual wording. */
+/** Words visitors see on each part's card. Empty fields keep the usual wording. */
 export function PartTextForm({ value, edit, fallback }: Props) {
   const text: Raw = value ?? {}
   const set = (part: string, key: string, v: unknown) =>

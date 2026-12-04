@@ -13,7 +13,7 @@ interface Props {
 const ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,31}$/i
 
 /**
- * An id box. The change is applied when the shopper leaves the box, so keyboards that use the entry are
+ * An id box. The change is applied when the visitor leaves the box, so keyboards that use the entry are
  * pointed at the new id once, not at every half-typed version of it.
  */
 function IdField({ value, onCommit }: { value: string | undefined; onCommit: (id: string) => void }) {
@@ -59,7 +59,7 @@ function SwitchesSection({ raw, edit }: Props) {
   const taken = [...SWITCHES.map((s) => s.id), ...list.map((s) => s.id)]
 
   return (
-    <Section title="Your switches" hint="Define each switch once here, then tick it on any keyboard. Shoppers hear and see it like a built-in one.">
+    <Section title="Your switches" hint="Define each switch once here, then tick it on any keyboard. Visitors hear and see it like a built-in one.">
       {list.length === 0 && <p className="text-xs text-stone-500">No switches of your own yet.</p>}
       {list.map((sw, i) => (
         <ItemCard
@@ -411,7 +411,7 @@ export function LibraryForm({ raw, edit }: Props) {
       <KeycapSetsSection raw={raw} edit={edit} />
       <Section
         title="Versions of a part"
-        hint="Offer shoppers a choice, such as a brass or an aluminium plate. Tick which keyboards offer them in each keyboard's settings. A part shows a picker once a keyboard offers two or more."
+        hint="Offer visitors a choice, such as a brass or an aluminium plate. Tick which keyboards offer them in each keyboard's settings. A part shows a picker once a keyboard offers two or more."
       >
         {CUSTOM_PART_IDS.map((part) => (
           <PartChoicesSection key={part} raw={raw} edit={edit} part={part} />
