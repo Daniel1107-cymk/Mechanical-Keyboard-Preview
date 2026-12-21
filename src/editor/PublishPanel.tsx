@@ -129,6 +129,13 @@ export function PublishPanel({ raw, result, linked, onOpen, onLink }: Props) {
           </button>
         </p>
         {!result.ok && <p className="text-xs text-amber-800">Fix the problems under the preview first.</p>}
+        <p className="text-xs text-stone-500">
+          By publishing you agree to the{' '}
+          <a className="underline" href="rules" target="_blank" rel="noreferrer">
+            rules and privacy
+          </a>
+          .
+        </p>
         <div className="flex flex-wrap gap-2">
           <Button primary disabled={!result.ok || busy} onClick={() => void publish(false)}>
             {linked ? 'Publish changes' : 'Publish'}

@@ -139,6 +139,9 @@ export function Gallery() {
             )}
           </>
         )}
+        <p className="mt-12 text-xs text-stone-500">
+          <a className="underline" href="rules">Rules and privacy</a>
+        </p>
       </main>
     </div>
   )

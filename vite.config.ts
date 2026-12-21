@@ -2,14 +2,14 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-/** Serve /view and /editor from view.html and editor.html while developing or previewing. Static hosts do this themselves. */
+/** Serve /view, /editor and /rules from their .html files while developing or previewing. Static hosts do this themselves. */
 const cleanUrls: Plugin = {
   name: 'clean-urls',
   configureServer: (server) => void server.middlewares.use(rewrite),
   configurePreviewServer: (server) => void server.middlewares.use(rewrite),
 }
 function rewrite(req: { url?: string }, _res: unknown, next: () => void) {
-  req.url = req.url?.replace(/^(\/(?:[^?]*\/)?)(view|editor)(\?|$)/, '$1$2.html$3')
+  req.url = req.url?.replace(/^(\/(?:[^?]*\/)?)(view|editor|rules)(\?|$)/, '$1$2.html$3')
   next()
 }
 
@@ -26,8 +26,8 @@ export default defineConfig({
     // expected for a 3D site, and it stays cached between deploys, so only warn if it grows past this.
     chunkSizeWarningLimit: 1500,
     rolldownOptions: {
-      // Three pages: the gallery, the viewer and the editor.
-      input: { gallery: 'index.html', main: 'view.html', editor: 'editor.html' },
+      // Four pages: the gallery, the viewer, the editor and the rules.
+      input: { gallery: 'index.html', main: 'view.html', editor: 'editor.html', rules: 'rules.html' },
       output: {
         // Libraries go in their own files, so browsers keep them cached when only the app code changes.
         codeSplitting: {
