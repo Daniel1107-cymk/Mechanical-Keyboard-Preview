@@ -1,5 +1,19 @@
 {
   "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/view",
+      "has": [
+        { "type": "query", "key": "s" },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Twitterbot|Slackbot|Discordbot|WhatsApp|LinkedInBot|TelegramBot|Googlebot|bingbot|Applebot|Embedly|Pinterest|redditbot|SkypeUriPreview|Mastodon).*"
+        }
+      ],
+      "destination": "/api/share"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
